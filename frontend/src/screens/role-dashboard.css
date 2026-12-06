@@ -304,6 +304,94 @@
   border-color: var(--rd-rule);
 }
 
+/* --- Credential block ----------------------------------------- */
+
+.rd-cred-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.rd-cred-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  background: var(--at-ink);
+  color: var(--at-paper);
+  font-family: var(--at-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.rd-cred-empty-line {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--rd-ink);
+}
+
+.rd-cred-body {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.rd-cred-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--rd-rule);
+  border-radius: 4px;
+  background: #FFFDF9;
+  flex: none;
+}
+
+.rd-cred-qr-caption {
+  font-family: var(--at-font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+
+.rd-cred-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.rd-verdict {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--at-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.rd-verdict.is-ok { background: var(--at-success-bg); color: var(--at-success-text); border-color: var(--at-success-border); }
+.rd-verdict.is-bad { background: var(--at-error-bg); color: var(--at-error-text); border-color: var(--at-error-border); }
+.rd-verdict.is-amber { background: var(--at-warning-bg); color: var(--at-warning-text); border-color: var(--at-warning-border); }
+.rd-verdict.is-neutral { background: var(--at-neutral-100); color: var(--at-neutral-600); border-color: var(--at-neutral-300); }
+
+.rd-cred-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rd-rule);
+}
+
 /* --- Responsive ----------------------------------------------- */
 
 @media (max-width: 960px) {

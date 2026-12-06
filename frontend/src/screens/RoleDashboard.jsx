@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useOnlineStatus } from '../hooks/usePwa';
 import apiFetch from '../apiClient';
 import Dashboard from '../components/Dashboard';
+import AthleteCredentialCard from '../components/AthleteCredentialCard';
 import './role-dashboard.css';
 
 /**
@@ -365,6 +366,7 @@ export default function RoleDashboard() {
 
       <div className="rd-grid">
         <div className="rd-main">
+          {role === 'athlete' && <AthleteCredentialCard did={user?.did} />}
           {role === 'registrar' && <RegistrarData athletes={athletes} schools={schools} error={dataError} />}
           {role === 'field_operator' && <FieldData athletes={athletes} online={online} error={dataError} />}
 
