@@ -1,0 +1,289 @@
+const express = require('express');
+const multer = require('multer');
+
+const { authenticate, requireRole } = require('./middleware/auth');
+
+const createRouter = (container) => {
+  const router = express.Router();
+  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+  const { asyncHandler } = require('./middleware/async-handler');
+  const { validate } = require('./middleware/validate');
+  const { registerAthlete: registerValidator, didParam } = require('./validators/athlete-validators');
+  const { flagAthlete: flagValidator } = require('./validators/admin-validators');
+
+  // Public eligibility check. No authentication, minimal disclosure: the
+  // verdict, credential status and an age band only. Never names, schools,
+  // dates of birth or documents - the public view answers "may this athlete
+  // play", not "who is this child".
+  router.get('/public/eligibility/:did', didParam, validate, asyncHandler(async (req, res) => {
+    const athlete = await container.athleteRepo.findByDid(req.params.did);
+    if (!athlete) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No credential found for this DID' } });
+    }
+    const years = athlete.age.value;
+    const ageBand = years <= 14 ? 'U-15' : years <= 16 ? 'U-17' : years <= 18 ? 'U-19' : 'Senior';
+    res.json({
+      did: athlete.did,
+      eligibility: athlete.getEligibility(),
+      status: athlete.status,
+      ageBand,
+      checkedAt: new Date().toISOString(),
+    });
+  }));
+
+  // Auth routes (no authentication required)
+  const { AuthController } = require('./controllers/auth-controller');
+  const authController = new AuthController({ db: container.db });
+  router.post('/auth/login', async (req, res) => authController.login(req, res));
+  router.post('/auth/register', async (req, res) => authController.register(req, res));
+  router.post('/auth/refresh', async (req, res) => authController.refresh(req, res));
+  router.post('/auth/request-reset', async (req, res) => authController.requestPasswordReset(req, res));
+  router.post('/auth/reset-password', async (req, res) => authController.resetPassword(req, res));
+
+  // Apply authentication to all other API routes
+  router.use(authenticate);
+
+  // Auth me and logout endpoints (require auth)
+  router.get('/auth/me', async (req, res) => authController.me(req, res));
+  router.post('/auth/logout', async (req, res) => authController.logout(req, res));
+
+  // Controllers
+  const athleteController = container.athleteController;
+  const verificationController = container.verificationController;
+  const adminController = container.adminController;
+  const schoolController = container.schoolController;
+  const logController = container.logController;
+  const eraseAthleteUseCase = container.eraseAthleteUseCase;
+
+  // Athlete routes
+  router.post(
+    '/register-athlete',
+    upload.fields([{ name: 'birthCertificate', maxCount: 1 }, { name: 'selfie', maxCount: 1 }]),
+    registerValidator,
+    validate,
+    asyncHandler((req, res) => athleteController.register(req, res))
+  );
+
+  router.get('/athletes', asyncHandler((req, res) => athleteController.list(req, res)));
+  router.get('/athlete/:did', didParam, validate, asyncHandler((req, res) => athleteController.getByDid(req, res)));
+
+  // Verification route
+  router.get('/verify/:did', didParam, validate, asyncHandler((req, res) => verificationController.verify(req, res)));
+
+  // School routes
+  router.get('/schools', asyncHandler((req, res) => schoolController.list(req, res)));
+
+  // Admin routes (require admin role)
+  router.get('/dashboard-stats', requireRole('admin'), asyncHandler((req, res) => adminController.getDashboardStats(req, res)));
+  router.get('/activity-log', requireRole('admin'), asyncHandler((req, res) => adminController.getActivityLog(req, res)));
+  router.get('/revoked-athletes', requireRole('admin'), asyncHandler((req, res) => adminController.getRevoked(req, res)));
+
+  // Flag athlete (admin only — actor derived from JWT, not request body)
+  router.post('/flag-athlete/:did', flagValidator, validate, requireRole('admin'), asyncHandler((req, res) => {
+    // Override actor_id with authenticated user identity
+    req.body = { ...req.body, actor_id: req.user.id };
+    return adminController.flagAthlete(req, res);
+  }));
+
+  // Erasure route (admin only)
+  router.delete('/erase-athlete/:did', requireRole('admin'), didParam, validate, asyncHandler(async (req, res) => {
+    const result = await eraseAthleteUseCase.execute(req.params.did, req.user.id);
+    res.json(result);
+  }));
+
+  // Log routes
+  router.get('/logs/:did', didParam, validate, asyncHandler((req, res) => logController.getByDid(req, res)));
+
+  // Dual control revocation routes
+  // Step 1: Maker submits revocation request
+  router.post('/revoke-request/:did', requireRole('admin'), didParam, validate, asyncHandler(async (req, res) => {
+    const { reason, evidence_url } = req.body;
+    if (!reason) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Reason required' } });
+    }
+    // Store revocation request (pending approval)
+    const result = await container.db.query(
+      `INSERT INTO revocation_requests (athlete_did, requested_by, reason, evidence_url, status, created_at)
+       VALUES ($1, $2, $3, $4, 'pending', NOW()) RETURNING id`,
+      [req.params.did, req.user.id, reason, evidence_url || null]
+    );
+    res.status(201).json({ requestId: result.rows[0].id, status: 'pending_approval' });
+  }));
+
+  // Step 2: Checker approves or rejects
+  router.post('/revoke-approve/:requestId', requireRole('admin'), asyncHandler(async (req, res) => {
+    const { requestId } = req.params;
+    const { approved, rationale } = req.body;
+
+    // Fetch the request
+    const reqResult = await container.db.query(
+      'SELECT * FROM revocation_requests WHERE id = $1 AND status = $2',
+      [requestId, 'pending']
+    );
+    if (reqResult.rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Revocation request not found or already processed' } });
+    }
+    const revocationReq = reqResult.rows[0];
+
+    // Dual control: checker must be different from maker
+    if (revocationReq.requested_by === req.user.id) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Cannot approve your own revocation request (dual control)' } });
+    }
+
+    if (approved) {
+      // Execute revocation
+      await container.db.query(
+        'UPDATE revocation_requests SET status = $1, approved_by = $2, approved_at = NOW(), rationale = $3 WHERE id = $4',
+        ['approved', req.user.id, rationale || null, requestId]
+      );
+      // Flag the athlete
+      req.body = { reason: revocationReq.reason, evidence_url: revocationReq.evidence_url, actor_id: req.user.id };
+      req.params.did = revocationReq.athlete_did;
+      await adminController.flagAthlete(req, res);
+    } else {
+      await container.db.query(
+        'UPDATE revocation_requests SET status = $1, approved_by = $2, approved_at = NOW(), rationale = $3 WHERE id = $4',
+        ['rejected', req.user.id, rationale || null, requestId]
+      );
+      res.json({ status: 'rejected', requestId });
+    }
+  }));
+
+  // List pending revocation requests
+  router.get('/revoke-requests', requireRole('admin'), asyncHandler(async (req, res) => {
+    const result = await container.db.query(
+      `SELECT rr.*, a.name as athlete_name FROM revocation_requests rr
+       LEFT JOIN athletes a ON rr.athlete_did = a.did
+       WHERE rr.status = 'pending' ORDER BY rr.created_at DESC`
+    );
+    res.json(result.rows);
+  }));
+
+  // ---------------------------------------------------------------------------
+  // Adjudication cases
+  // A case is the durable record behind a contested registration. The
+  // adjudicator decides, but a revoke-both decision only queues a revocation
+  // request: enforcement still needs the dual-control approval above, so no
+  // single adjudicator can revoke a credential alone.
+  // ---------------------------------------------------------------------------
+  const CASE_DECISIONS = ['issue-a', 'freeze-both', 'revoke-both', 'request-evidence'];
+
+  const CASE_SELECT = `
+    SELECT c.*, u.display_name AS decided_by_name, a.name AS athlete_name, a.status AS athlete_status
+    FROM adjudication_cases c
+    LEFT JOIN users u ON c.decided_by = u.id
+    LEFT JOIN athletes a ON c.athlete_did = a.did
+  `;
+
+  const shapeCase = (row) => ({
+    id: row.id,
+    caseRef: row.case_ref,
+    athleteDid: row.athlete_did,
+    athleteName: row.athlete_name || null,
+    athleteStatus: row.athlete_status || null,
+    signal: row.signal,
+    score: row.score === null ? null : Number(row.score),
+    policyVersion: row.policy_version,
+    status: row.status,
+    decision: row.decision,
+    rationale: row.rationale,
+    decidedByName: row.decided_by_name || null,
+    createdAt: row.created_at,
+    decidedAt: row.decided_at,
+    dueAt: row.due_at,
+    daysLeft: row.due_at ? Math.max(0, Math.ceil((new Date(row.due_at) - Date.now()) / 86400000)) : null,
+  });
+
+  router.get('/cases', requireRole('adjudicator', 'admin'), asyncHandler(async (req, res) => {
+    const { rows } = await container.db.query(
+      `${CASE_SELECT} ORDER BY (c.status = 'open') DESC, c.created_at DESC LIMIT 100`
+    );
+    res.json(rows.map(shapeCase));
+  }));
+
+  router.get('/cases/:caseId', requireRole('adjudicator', 'admin'), asyncHandler(async (req, res) => {
+    if (!/^\d+$/.test(req.params.caseId)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Case id must be numeric' } });
+    }
+    const { rows } = await container.db.query(`${CASE_SELECT} WHERE c.id = $1`, [req.params.caseId]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Case not found' } });
+    }
+    res.json(shapeCase(rows[0]));
+  }));
+
+  router.post('/cases', requireRole('adjudicator', 'admin'), asyncHandler(async (req, res) => {
+    const { athleteDid, signal = 'Medium', score = null, policyVersion = 'v2.3', dueInDays = 7 } = req.body || {};
+    if (!athleteDid) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'athleteDid is required' } });
+    }
+    const athlete = await container.athleteRepo.findByDid(athleteDid);
+    if (!athlete) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No athlete for that DID' } });
+    }
+    const sig = ['Decisive', 'High', 'Medium', 'Low'].includes(signal) ? signal : 'Medium';
+    const { rows } = await container.db.query(
+      `INSERT INTO adjudication_cases (athlete_did, signal, score, policy_version, due_at)
+       VALUES ($1, $2, $3, $4, now() + ($5 || ' days')::interval) RETURNING id`,
+      [athleteDid, sig, score, policyVersion, String(dueInDays)]
+    );
+    await container.logRepo.save({
+      action: `Adjudication case opened for DID ${athleteDid}`,
+      actor: req.user.email || 'adjudicator',
+      did: athleteDid,
+      payload: { signal: sig, policy: policyVersion },
+    });
+    const created = await container.db.query(`${CASE_SELECT} WHERE c.id = $1`, [rows[0].id]);
+    res.status(201).json(shapeCase(created.rows[0]));
+  }));
+
+  router.post('/cases/:caseId/decide', requireRole('adjudicator', 'admin'), asyncHandler(async (req, res) => {
+    const { decision, rationale } = req.body || {};
+    if (!/^\d+$/.test(req.params.caseId)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Case id must be numeric' } });
+    }
+    if (!CASE_DECISIONS.includes(decision)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: `decision must be one of ${CASE_DECISIONS.join(', ')}` } });
+    }
+    if (!rationale || !rationale.trim()) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'rationale is required' } });
+    }
+
+    const { rows } = await container.db.query(
+      `UPDATE adjudication_cases
+       SET status = 'decided', decision = $1, rationale = $2, decided_by = $3, decided_at = now()
+       WHERE id = $4 AND status = 'open'
+       RETURNING *`,
+      [decision, rationale.trim(), req.user.id, req.params.caseId]
+    );
+    if (rows.length === 0) {
+      return res.status(409).json({ error: { code: 'CONFLICT', message: 'Case not found or already decided' } });
+    }
+    const c = rows[0];
+
+    let revocationRequestId = null;
+    if (decision === 'revoke-both') {
+      const rr = await container.db.query(
+        `INSERT INTO revocation_requests (athlete_did, requested_by, reason, rationale, status, created_at)
+         VALUES ($1, $2, $3, $4, 'pending', NOW()) RETURNING id`,
+        [c.athlete_did, req.user.id, `Adjudication ${c.case_ref}: ${rationale.trim()}`, `case:${c.case_ref}`]
+      );
+      revocationRequestId = rr.rows[0].id;
+    }
+
+    await container.logRepo.save({
+      action: `Adjudication decision ${decision} on ${c.case_ref}`,
+      actor: req.user.email || 'adjudicator',
+      did: c.athlete_did,
+      payload: { rationale: rationale.trim(), revocation_request_id: revocationRequestId },
+    });
+
+    const fresh = await container.db.query(`${CASE_SELECT} WHERE c.id = $1`, [c.id]);
+    res.json({ ...shapeCase(fresh.rows[0]), revocationRequestId });
+  }));
+
+  return router;
+};
+
+module.exports = { createRouter };
