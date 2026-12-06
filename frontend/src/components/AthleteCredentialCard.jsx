@@ -24,7 +24,7 @@ const TONES = {
 
 const shortDid = (did) => (did.length > 26 ? `${did.slice(0, 14)}...${did.slice(-8)}` : did);
 
-export default function AthleteCredentialCard({ did }) {
+export default function AthleteCredentialCard({ did, title = 'Your team card', eyebrow = 'Credential' }) {
   const [status, setStatus] = useState({ phase: did ? 'loading' : 'empty' });
 
   useEffect(() => {
@@ -55,8 +55,8 @@ export default function AthleteCredentialCard({ did }) {
 
   return (
     <section className="rd-panel rd-cred" aria-labelledby="rd-cred-title">
-      <p className="rd-eyebrow">Credential</p>
-      <h3 className="rd-panel-title" id="rd-cred-title">Your team card</h3>
+      <p className="rd-eyebrow">{eyebrow}</p>
+      <h3 className="rd-panel-title" id="rd-cred-title">{title}</h3>
 
       {!did ? (
         <div className="rd-cred-empty">

@@ -324,6 +324,75 @@ function FieldData({ athletes, online, error }) {
   );
 }
 
+function GuardianChildren() {
+  const [children, setChildren] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch('/me/children');
+        if (!res.ok) throw new Error(`registry returned ${res.status}`);
+        const data = await res.json();
+        if (!cancelled) setChildren(data);
+      } catch (err) {
+        if (!cancelled) setError(err.message);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  if (error) {
+    return (
+      <section className="rd-panel">
+        <p className="rd-eyebrow">Family</p>
+        <p className="rd-panel-note">Could not load linked children: {error}</p>
+      </section>
+    );
+  }
+
+  if (children === null) {
+    return (
+      <section className="rd-panel">
+        <p className="rd-eyebrow">Family</p>
+        <p className="rd-panel-note">Loading linked children...</p>
+      </section>
+    );
+  }
+
+  if (children.length === 0) {
+    return (
+      <section className="rd-panel">
+        <p className="rd-eyebrow">Family</p>
+        <h3 className="rd-panel-title">Your child's card</h3>
+        <div className="rd-cred-empty">
+          <span className="rd-cred-mark" aria-hidden="true">A</span>
+          <p className="rd-cred-empty-line">No child is linked to this account yet.</p>
+          <p className="rd-panel-note">
+            Ask your school registrar or the federation to link your child to your guardian
+            account. Once linked, their team card and eligibility appear here, and you can
+            appeal on their behalf.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      {children.map((child) => (
+        <AthleteCredentialCard
+          key={child.id}
+          did={child.did}
+          eyebrow={`Family · ${child.relationship}`}
+          title={`${child.name}'s card`}
+        />
+      ))}
+    </>
+  );
+}
+
 export default function RoleDashboard() {
   const { user } = useAuth();
   const role = user?.role || 'spectator';
@@ -367,6 +436,7 @@ export default function RoleDashboard() {
       <div className="rd-grid">
         <div className="rd-main">
           {role === 'athlete' && <AthleteCredentialCard did={user?.did} />}
+          {role === 'guardian' && <GuardianChildren />}
           {role === 'registrar' && <RegistrarData athletes={athletes} schools={schools} error={dataError} />}
           {role === 'field_operator' && <FieldData athletes={athletes} online={online} error={dataError} />}
 

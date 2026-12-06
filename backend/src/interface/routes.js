@@ -160,6 +160,72 @@ const createRouter = (container) => {
     res.json(result.rows);
   }));
 
+  // Guardian links
+  // A guardian sees a child only because the relation was recorded here, with
+  // an audit entry. Linking is an administrative act, not a self-service one.
+  router.get('/me/children', requireRole('guardian', 'admin'), asyncHandler(async (req, res) => {
+    const { rows } = await container.db.query(
+      `SELECT a.id, a.name, a.did, a.status, a.school_id, ga.relationship
+       FROM guardian_athletes ga
+       JOIN athletes a ON a.id = ga.athlete_id
+       WHERE ga.guardian_id = $1
+       ORDER BY a.name`,
+      [req.user.id]
+    );
+    res.json(rows);
+  }));
+
+  router.post('/guardian-links', requireRole('admin'), asyncHandler(async (req, res) => {
+    const { guardianEmail, athleteDid, relationship = 'guardian' } = req.body || {};
+    if (!guardianEmail || !athleteDid) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'guardianEmail and athleteDid are required' } });
+    }
+    const rel = ['guardian', 'parent', 'other'].includes(relationship) ? relationship : 'guardian';
+    const guardian = await container.db.query('SELECT id, display_name, email FROM users WHERE email = $1', [guardianEmail]);
+    if (guardian.rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No user with that email' } });
+    }
+    const athlete = await container.db.query('SELECT id FROM athletes WHERE did = $1', [athleteDid]);
+    if (athlete.rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No athlete with that DID' } });
+    }
+    const inserted = await container.db.query(
+      `INSERT INTO guardian_athletes (guardian_id, athlete_id, relationship)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (guardian_id, athlete_id) DO UPDATE SET relationship = EXCLUDED.relationship
+       RETURNING id`,
+      [guardian.rows[0].id, athlete.rows[0].id, rel]
+    );
+    await container.logRepo.save({
+      action: `Guardian link recorded: ${guardianEmail} -> ${athleteDid}`,
+      actor: req.user.email || 'admin',
+      did: athleteDid,
+      payload: { relationship: rel },
+    });
+    res.status(201).json({ id: inserted.rows[0].id, guardianEmail, athleteDid, relationship: rel });
+  }));
+
+  router.delete('/guardian-links/:id', requireRole('admin'), asyncHandler(async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Link id must be numeric' } });
+    }
+    const { rows } = await container.db.query(
+      `DELETE FROM guardian_athletes ga USING users u, athletes a
+       WHERE ga.id = $1 AND ga.guardian_id = u.id AND ga.athlete_id = a.id
+       RETURNING ga.id, u.email AS guardian_email, a.did AS athlete_did`,
+      [req.params.id]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Guardian link not found' } });
+    }
+    await container.logRepo.save({
+      action: `Guardian link removed: ${rows[0].guardian_email} -> ${rows[0].athlete_did}`,
+      actor: req.user.email || 'admin',
+      did: rows[0].athlete_did,
+    });
+    res.json({ removed: true, id: rows[0].id });
+  }));
+
   // ---------------------------------------------------------------------------
   // Adjudication cases
   // A case is the durable record behind a contested registration. The

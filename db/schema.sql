@@ -114,6 +114,22 @@ CREATE INDEX IF NOT EXISTS idx_athletes_status ON athletes (status);
 CREATE INDEX IF NOT EXISTS idx_athletes_school ON athletes (school_id);
 
 -- ---------------------------------------------------------------------------
+-- Guardian links - an explicit relation, never inferred from shared data
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS guardian_athletes (
+    id            BIGSERIAL PRIMARY KEY,
+    guardian_id   BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    athlete_id    INTEGER NOT NULL REFERENCES athletes(id) ON DELETE CASCADE,
+    relationship  VARCHAR(20) NOT NULL DEFAULT 'guardian'
+                  CHECK (relationship IN ('guardian', 'parent', 'other')),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (guardian_id, athlete_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_guardian_athletes_guardian ON guardian_athletes (guardian_id);
+CREATE INDEX IF NOT EXISTS idx_guardian_athletes_athlete ON guardian_athletes (athlete_id);
+
+-- ---------------------------------------------------------------------------
 -- Credentials (verifiable credentials / soulbound team cards)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS credentials (
