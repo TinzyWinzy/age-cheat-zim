@@ -52,7 +52,7 @@ function App() {
         <div className="d-flex flex-column min-vh-100" style={{ background: 'var(--at-surface-page)' }}>
           <AppNavbar />
 
-          <main className="container py-4 flex-grow-1">
+          <main className="container py-4 flex-grow-1 app-main">
             <Routes>
               {/* Public routes */}
               <Route path="/login" element={<LoginPage />} />
@@ -160,9 +160,9 @@ function App() {
             </Routes>
           </main>
 
-          <footer style={{ background: 'var(--at-brand-primary)', color: 'var(--at-neutral-0)', textAlign: 'center', padding: '12px 0', marginTop: 'auto' }}>
+          <footer className="app-footer">
             <div className="container">
-              &copy; {new Date().getFullYear()} Radbit Inc. All Rights Reserved.
+              <span className="app-footer-mark">AgeTrust Zimbabwe</span> · &copy; {new Date().getFullYear()} Radbit Inc. All Rights Reserved.
             </div>
           </footer>
         </div>
