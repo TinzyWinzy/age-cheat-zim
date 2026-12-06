@@ -92,6 +92,9 @@ const AppNavbar = () => {
             <Nav className="ms-auto align-items-center">
               {isAuthenticated && (
                 <>
+                  <LinkContainer to="/dashboard">
+                    <Nav.Link>Workspace</Nav.Link>
+                  </LinkContainer>
                   {(role === 'registrar' || role === 'admin') && (
                     <LinkContainer to="/register">
                       <Nav.Link>Register Athlete</Nav.Link>
@@ -113,7 +116,6 @@ const AppNavbar = () => {
                     <NavDropdown title="Monitoring" id="monitoring-dropdown">
                       {role === 'admin' && (
                         <>
-                          <LinkContainer to="/dashboard"><NavDropdown.Item>Dashboard</NavDropdown.Item></LinkContainer>
                           <LinkContainer to="/logs"><NavDropdown.Item>Blockchain Logs</NavDropdown.Item></LinkContainer>
                           <LinkContainer to="/fraud-alerts"><NavDropdown.Item>Fraud Alerts</NavDropdown.Item></LinkContainer>
                           <LinkContainer to="/schools"><NavDropdown.Item>Schools</NavDropdown.Item></LinkContainer>

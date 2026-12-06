@@ -1,0 +1,317 @@
+/* ============================================================
+   Role workspace (RoleDashboard)
+   Scoped to .rd. Paper and ink, same language as the rest of
+   the app: ruled panels, serif titles, mono labels.
+   ============================================================ */
+
+.rd {
+  --rd-rule: var(--at-rule, rgba(11, 31, 58, 0.14));
+  --rd-ink: var(--at-ink, #0b1f3a);
+  --rd-muted: var(--at-neutral-500);
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.rd a:focus-visible,
+.rd button:focus-visible,
+.rd input:focus-visible {
+  outline: 2px solid var(--at-warning);
+  outline-offset: 2px;
+}
+
+/* --- Header --------------------------------------------------- */
+
+.rd-header {
+  padding: 8px 0 22px;
+  border-bottom: 1.5px solid var(--rd-ink);
+  margin-bottom: 24px;
+}
+
+.rd-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-family: var(--at-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+
+.rd-role-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.rd-title {
+  margin: 0 0 8px;
+  font-family: var(--at-font-display);
+  font-weight: 600;
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  color: var(--rd-ink);
+}
+
+.rd-summary {
+  margin: 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--at-neutral-700);
+}
+
+/* --- Layout --------------------------------------------------- */
+
+.rd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.rd-main,
+.rd-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* --- Panels --------------------------------------------------- */
+
+.rd-panel {
+  background: var(--at-surface-card);
+  border: 1px solid var(--rd-rule);
+  border-radius: 6px;
+  padding: 16px 18px;
+}
+
+.rd-panel-title {
+  margin: 0 0 10px;
+  font-family: var(--at-font-display);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  color: var(--rd-ink);
+}
+
+.rd-panel-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--rd-muted);
+}
+
+/* --- Action list ---------------------------------------------- */
+
+.rd-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.rd-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--rd-rule);
+  border-radius: 5px;
+  background: transparent;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.rd-action:hover {
+  border-color: var(--rd-ink);
+  background: rgba(11, 31, 58, 0.035);
+  color: inherit;
+}
+
+.rd-action-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--rd-rule);
+  border-radius: 4px;
+  background: var(--at-paper-warm);
+  color: var(--rd-ink);
+  font-size: 15px;
+}
+
+.rd-action-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rd-action-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rd-ink);
+  line-height: 1.25;
+}
+
+.rd-action-hint {
+  font-size: 11px;
+  color: var(--rd-muted);
+  line-height: 1.35;
+}
+
+.rd-action-arrow {
+  margin-left: auto;
+  color: var(--rd-muted);
+  font-family: var(--at-font-mono);
+  transition: transform 0.14s ease;
+}
+
+.rd-action:hover .rd-action-arrow {
+  transform: translateX(3px);
+  color: var(--rd-ink);
+}
+
+/* --- Facts / brief -------------------------------------------- */
+
+.rd-facts {
+  margin: 0;
+}
+
+.rd-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--rd-rule);
+}
+
+.rd-facts dt {
+  flex: 0 0 64px;
+  margin: 0;
+  font-family: var(--at-font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+
+.rd-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--at-neutral-700);
+}
+
+.rd-mono {
+  font-family: var(--at-font-mono);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.rd-brief-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rd-brief-list li {
+  padding: 9px 0;
+  border-top: 1px solid var(--rd-rule);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--at-neutral-700);
+}
+
+/* --- Data panels ---------------------------------------------- */
+
+.rd-stats {
+  display: flex;
+  gap: 28px;
+  padding: 6px 0 12px;
+}
+
+.rd-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.rd-stat-value {
+  font-family: var(--at-font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--rd-ink);
+  font-variant-numeric: lining-nums;
+}
+
+.rd-stat-label {
+  margin-top: 4px;
+  font-family: var(--at-font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+
+.rd-table {
+  margin-bottom: 0;
+}
+
+/* --- Lookup --------------------------------------------------- */
+
+.rd-label {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--at-font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rd-muted);
+}
+
+.rd-input {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.rd-lookup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Admin overview: the embedded Dashboard ------------------- */
+
+.rd-overview .container,
+.rd-overview .container-fluid {
+  padding-left: 0;
+  padding-right: 0;
+  max-width: none;
+}
+
+.rd-overview .card {
+  background: transparent;
+  border-color: var(--rd-rule);
+}
+
+/* --- Responsive ----------------------------------------------- */
+
+@media (max-width: 960px) {
+  .rd-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rd-actions {
+    grid-template-columns: 1fr;
+  }
+}

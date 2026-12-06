@@ -4,14 +4,13 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AppNavbar from './components/Navbar';
 import RegistrationForm from './components/RegistrationForm';
 import VerificationPage from './components/VerificationPage';
-import Dashboard from './components/Dashboard';
 import BlockchainLogViewer from './components/BlockchainLogViewer';
 import FraudAlertPanel from './components/FraudAlertPanel';
 import TeamCardPage from './components/TeamCardPage';
 import PrivacyPolicy from './components/PrivacyPolicy';
 
 // Screens
-import HomePage from './screens/HomePage';
+import RoleDashboard from './screens/RoleDashboard';
 import LandingPage from './screens/LandingPage';
 import LoginPage from './screens/LoginPage';
 import CaseListPage from './screens/CaseListPage';
@@ -39,10 +38,10 @@ const DHA = ['dha_officer', 'admin'];
 const ATHLETE_GUARDIAN = ['athlete', 'guardian'];
 const ALL_AUTH = ['athlete', 'guardian', 'field_operator', 'registrar', 'adjudicator', 'spectator', 'admin', 'dha_officer'];
 
-// Public root: the landing page for visitors, the working home for signed-in users.
+// Public root: the landing page for visitors, the role workspace for signed-in users.
 const RootPage = () => {
   const { isAuthenticated } = useAuth();
-  return isAuthenticated ? <HomePage /> : <LandingPage />;
+  return isAuthenticated ? <RoleDashboard /> : <LandingPage />;
 };
 
 function App() {
@@ -63,8 +62,8 @@ function App() {
 
               {/* Protected routes */}
               <Route path="/dashboard" element={
-                <ProtectedRoute allowedRoles={ADMIN}>
-                  <Dashboard />
+                <ProtectedRoute allowedRoles={ALL_AUTH}>
+                  <RoleDashboard />
                 </ProtectedRoute>
               } />
               <Route path="/register" element={
