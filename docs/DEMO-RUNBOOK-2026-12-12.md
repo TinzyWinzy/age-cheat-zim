@@ -46,7 +46,7 @@ Minutes 0 to 3 cover the visitor view with no login. Open the landing page and t
 
 Minutes 3 to 10 cover the registrar. Log in as registrar@agetrust.zw and show the snapshot with athlete and school counts. Open Register athlete and complete a live registration with a fresh name such as Partner Demo Athlete, date of birth 2013-05-20, any school, Soccer, the demo PDF, the demo selfie and the consent tick, because a credential being born in front of the partner is stronger than slides. If face extraction fails, fall back to the pre-registered Tadiwa record and say the file on the day did not pass face detection, which is a true and acceptable failure to narrate.
 
-Minutes 10 to 15 cover the field operator. Log in as official@agetrust.zw, open Camera check first because a gate device that cannot see cannot verify, then Verify athlete with the Tadiwa DID, then Roster prefetch and Offline queue. Explain that a red verdict is a stop and escalates to adjudication, since the screen carrying that rule is what keeps a gate decision from becoming a shouting match.
+Minutes 10 to 15 cover the field operator. Log in as official@agetrust.zw, open Camera check first because a gate device that cannot see cannot verify, then Verify athlete. Use the Scan team card QR button with the laptop camera pointed at a phone showing the Tadiwa team card QR, because the scanner accepts the card URL, a bare DID and a credential JWT. Attest the Eligible verdict on screen, then run the birth certificate tamper check twice, first with demo-birth-certificate.pdf for a MATCH and then with demo-birth-certificate-TAMPERED.pdf for a MISMATCH, and finish with Roster prefetch and Offline queue. Explain that a red verdict is a stop and escalates to adjudication, since the screen carrying that rule is what keeps a gate decision from becoming a shouting match.
 
 Minutes 15 to 18 cover the athlete. Log in as athlete@agetrust.zw and show the credential card with live status and QR. The DID link for this demo login was recorded Friday night and the linking operation now exists as an administrator API with an audit entry, so if the partner asks who links an athlete login the answer is an administrator action recorded in the log.
 
@@ -75,6 +75,8 @@ Appeals persist and athlete account linking is an administrator API operation wi
 The backend allows 10 failed authentication attempts per 15 minutes per network address and locks an account after 5 failed passwords. Successful logins no longer consume the budget after the Friday night fix, so role switching in the demo is unthrottled while brute force attempts still are. Passwords for every demo account are demo123 and wrong password retries are the only way to trip a limit tomorrow.
 
 ## Fallbacks
+
+If the verify screen looks like the old version with no scan button, the browser service worker is serving the previous precache. Unregister the service worker and clear site data for the domain once, then reload, because the deployed bundle verified on Friday night already contains the scanner and tamper panel.
 
 If venue WiFi fails completely, start the local stack on this same laptop because backend/.env already points at the live database and the same DIDs will resolve. Run npm start inside backend for the API on port 3001 and npm run dev inside frontend for the app on port 3000, since the Vite proxy forwards API calls to the local backend.
 

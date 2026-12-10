@@ -32,10 +32,33 @@ export async function detectFace(imageElement) {
     await loadFaceModels();
   }
 
-  const detection = await faceapi
-    .detectSingleFace(imageElement, new faceapi.TinyFaceDetectorOptions())
-    .withFaceLandmarks()
-    .withFaceDescriptor();
+  // The tiny detector at its default 416px input misses faces in small or
+  // tightly cropped uploads. Retry at a larger input size with a lower
+  // score threshold, then fall back to accepting the strongest face from
+  // a full detect pass, before declaring that no face is present.
+  const attempts = [
+    new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }),
+    new faceapi.TinyFaceDetectorOptions({ inputSize: 608, scoreThreshold: 0.3 }),
+  ];
+
+  let detection = null;
+  for (const options of attempts) {
+    detection = await faceapi
+      .detectSingleFace(imageElement, options)
+      .withFaceLandmarks()
+      .withFaceDescriptor();
+    if (detection) break;
+  }
+
+  if (!detection) {
+    const all = await faceapi
+      .detectAllFaces(imageElement, attempts[1])
+      .withFaceLandmarks()
+      .withFaceDescriptors();
+    if (all.length > 0) {
+      detection = all.reduce((best, cur) => (cur.detection.score > best.detection.score ? cur : best));
+    }
+  }
 
   if (!detection) {
     throw new Error('No face detected in the image');
