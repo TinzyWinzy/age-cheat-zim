@@ -16,6 +16,42 @@ export const parseTeamId = (raw) => {
   return match ? match[1] : null;
 };
 
+const decodeJwtPayload = (value) => {
+  const parts = value.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+};
+
+// Offline preview of a credential QR. The registration success QR encodes
+// the full verifiable credential JWT, whose claims can be read at the
+// gate with no network at all. This previews who the card claims to be
+// an instant before the registry verification confirms it live.
+export const parseJwtClaims = (raw) => {
+  if (!raw || typeof raw !== 'string' || !raw.trim().startsWith('eyJ')) return null;
+  const payload = decodeJwtPayload(raw.trim());
+  if (!payload) return null;
+  const vc = payload.vc || payload;
+  const claims = vc.credentialSubject || vc;
+  const did = typeof claims.id === 'string' && claims.id.startsWith('did:') ? claims.id : (payload.sub || null);
+  if (!did || !String(did).startsWith('did:')) return null;
+  return {
+    did,
+    name: claims.name || null,
+    dob: claims.dob || null,
+    gender: claims.gender || null,
+    sport: claims.sport || null,
+    schoolId: claims.school_id ?? claims.schoolId ?? null,
+  };
+};
+
 export const parseScannedValue = (raw) => {
   if (!raw || typeof raw !== 'string') return null;
   const value = raw.trim();
@@ -46,20 +82,11 @@ export const parseScannedValue = (raw) => {
   // JWT shape: three base64url segments. The DID travels as sub (or iss
   // when the credential was issued to itself), which is how the did-jwt-vc
   // library projects the subject claim.
-  const parts = value.split('.');
-  if (parts.length === 3) {
-    try {
-      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-      const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
-      const binary = atob(padded);
-      const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-      const payloadJson = JSON.parse(new TextDecoder().decode(bytes));
-      const candidate = payloadJson.sub || payloadJson.iss;
-      if (typeof candidate === 'string' && candidate.startsWith('did:')) return candidate;
-    } catch {
-      return null;
-    }
-  }
+  const claims = parseJwtClaims(value);
+  if (claims) return claims.did;
+  const payload = decodeJwtPayload(value);
+  const candidate = payload?.iss;
+  if (typeof candidate === 'string' && candidate.startsWith('did:')) return candidate;
 
   return null;
 };

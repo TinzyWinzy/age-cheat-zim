@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
 import { useNavigate } from 'react-router-dom';
-import { parseScannedValue, parseTeamId } from '../utils/scanValue';
+import { parseScannedValue, parseTeamId, parseJwtClaims } from '../utils/scanValue';
 import {
   Container,
   Row,
@@ -61,6 +61,8 @@ const VerificationPage = () => {
   // never triggers re-renders, and cleanup always stops the tracks.
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState(null);
+  const [facingMode, setFacingMode] = useState('environment');
+  const [scannedClaims, setScannedClaims] = useState(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -78,10 +80,10 @@ const VerificationPage = () => {
 
   useEffect(() => () => stopScan(), []);
 
-  const startScan = async () => {
+  const startScan = async (mode = facingMode) => {
     setScanError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
       streamRef.current = stream;
       setScanning(true);
       requestAnimationFrame(() => {
@@ -106,6 +108,8 @@ const VerificationPage = () => {
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = jsQR(imageData.data, imageData.width, imageData.height);
           if (code?.data) {
+            const claims = parseJwtClaims(code.data);
+            if (claims) setScannedClaims(claims);
             const scannedTeamId = parseTeamId(code.data);
             if (scannedTeamId) {
               stopScan();
@@ -321,11 +325,24 @@ const VerificationPage = () => {
               <CameraPreflight />
               {scanning ? (
                 <div className="mb-3">
-                  <video ref={videoRef} playsInline muted className="w-100 rounded" aria-label="QR scanner camera preview" />
+                  <div style={{ position: 'relative' }}>
+                    <video ref={videoRef} playsInline muted className="w-100 rounded" aria-label="QR scanner camera preview" />
+                    <div aria-hidden="true" style={{ position: 'absolute', inset: '18% 22%', pointerEvents: 'none' }}>
+                      <span style={{ position: 'absolute', top: 0, left: 0, width: '26px', height: '26px', borderTop: '3px solid #fff', borderLeft: '3px solid #fff' }} />
+                      <span style={{ position: 'absolute', top: 0, right: 0, width: '26px', height: '26px', borderTop: '3px solid #fff', borderRight: '3px solid #fff' }} />
+                      <span style={{ position: 'absolute', bottom: 0, left: 0, width: '26px', height: '26px', borderBottom: '3px solid #fff', borderLeft: '3px solid #fff' }} />
+                      <span style={{ position: 'absolute', bottom: 0, right: 0, width: '26px', height: '26px', borderBottom: '3px solid #fff', borderRight: '3px solid #fff' }} />
+                    </div>
+                  </div>
                   <canvas ref={canvasRef} className="d-none" />
-                  <div className="d-flex justify-content-between align-items-center mt-2">
-                    <span className="small text-muted">Point the camera at the athlete team card QR.</span>
-                    <Button variant="outline-danger" size="sm" onClick={stopScan}>Stop scan</Button>
+                  <div className="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                    <span className="small text-muted">Fit the whole QR inside the corners. Steady light helps.</span>
+                    <span className="d-flex gap-2">
+                      <Button variant="outline-secondary" size="sm" onClick={() => { const next = facingMode === 'environment' ? 'user' : 'environment'; setFacingMode(next); stopScan(); startScan(next); }}>
+                        <i className="bi bi-camera-video me-1"></i>Flip camera
+                      </Button>
+                      <Button variant="outline-danger" size="sm" onClick={stopScan}>Stop scan</Button>
+                    </span>
                   </div>
                 </div>
               ) : (
@@ -335,6 +352,14 @@ const VerificationPage = () => {
                   </Button>
                   {scanError && <Alert variant="warning" className="mt-2 mb-0">{scanError}</Alert>}
                 </div>
+              )}
+              {scannedClaims && (
+                <Alert variant="info" className="mb-3">
+                  <strong>Credential QR read offline.</strong>{' '}
+                  {[scannedClaims.name, scannedClaims.dob ? `Born ${scannedClaims.dob}` : null, scannedClaims.sport].filter(Boolean).join(' · ')}
+                  <div className="small mt-1" style={{ wordBreak: 'break-all' }}>{scannedClaims.did}</div>
+                  <div className="small">Tick consent and verify to confirm this against the live registry before attesting.</div>
+                </Alert>
               )}
               <Form onSubmit={handleVerify}>
                 <InputGroup className="mb-3">
