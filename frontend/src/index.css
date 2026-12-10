@@ -17,3 +17,24 @@ code {
 
 /* Remove old neon classes - replaced by design system tokens */
 /* All color, spacing, and component styles are now in design-system.css */
+
+/* Print handling for game cards. Anything outside .print-area hides, so
+   Print cards produces a clean sheet of ID cards and nothing else. */
+@media print {
+  body > #root *:not(.print-area):not(.print-area *) {
+    visibility: hidden;
+  }
+  .print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .game-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

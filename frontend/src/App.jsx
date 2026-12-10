@@ -28,6 +28,8 @@ import AdjudicatorDecisionPage from './screens/AdjudicatorDecisionPage';
 import AdjudicatorNotificationPage from './screens/AdjudicatorNotificationPage';
 import RegistryApiDocsPage from './screens/RegistryApiDocsPage';
 import AnchorAuditViewPage from './screens/AnchorAuditViewPage';
+import TeamRegistrationPage from './screens/TeamRegistrationPage';
+import TeamPassportPage from './screens/TeamPassportPage';
 
 // Role constants
 const ADMIN = ['admin'];
@@ -154,6 +156,16 @@ function App() {
               <Route path="/anchor-audit" element={
                 <ProtectedRoute allowedRoles={DHA}>
                   <AnchorAuditViewPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/register-team" element={
+                <ProtectedRoute allowedRoles={REGISTRAR}>
+                  <TeamRegistrationPage />
+                </ProtectedRoute>
+              } />
+              <Route path="/team/:id" element={
+                <ProtectedRoute allowedRoles={FIELD_OP}>
+                  <TeamPassportPage />
                 </ProtectedRoute>
               } />
             </Routes>

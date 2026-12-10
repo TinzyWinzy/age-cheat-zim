@@ -41,7 +41,7 @@ describe('Athlete Entity', () => {
   it('should produce JSON output', () => {
     const athlete = new Athlete({ name: 'John', dob: '2010-01-01', sport: 'Football', did: 'did:ethr:0xABC', school_id: 1 });
     const json = athlete.toJSON();
-    expect(json).to.have.all.keys('id', 'name', 'dob', 'gender', 'school_id', 'sport', 'did', 'ipfs_hash', 'selfie_ipfs_hash', 'status', 'nft_token_id', 'nft_metadata_uri', 'registered_at');
+    expect(json).to.have.all.keys('id', 'name', 'dob', 'gender', 'school_id', 'sport', 'did', 'ipfs_hash', 'selfie_ipfs_hash', 'status', 'nft_token_id', 'nft_metadata_uri', 'registered_at', 'team_id');
     expect(json.name).to.equal('John');
   });
 

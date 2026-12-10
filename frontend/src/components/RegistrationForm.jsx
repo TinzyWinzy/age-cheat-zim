@@ -16,6 +16,7 @@ import { QRCodeSVG as QRCode } from 'qrcode.react';
 import API_URL from '../apiConfig';
 import apiFetch from '../apiClient';
 import { detectFaceFromFile } from '../faceDetection';
+import GameCard from './GameCard';
 
 const RegistrationForm = () => {
   const [schools, setSchools] = useState([]);
@@ -38,6 +39,14 @@ const RegistrationForm = () => {
   const [consentError, setConsentError] = useState(null);
   const [step, setStep] = useState(1);
   const [showSuccess, setShowSuccess] = useState(false);
+  // Live enrolment feedback. The face is evaluated the moment a photo is
+  // chosen so a bad upload is caught at the desk instead of after the
+  // registrar fills the whole form, and the document fingerprint shown
+  // here is the same content hash the tamper check verifies later.
+  const [facePreview, setFacePreview] = useState(null);
+  const [faceStatus, setFaceStatus] = useState({ kind: 'idle', score: null, message: '' });
+  const [faceEmbedding, setFaceEmbedding] = useState(null);
+  const [docFingerprint, setDocFingerprint] = useState(null);
 
   // The wizard advances as the official completes each block; the progress bar
   // reads from `step`, so it must be driven by the form's own completeness.
@@ -73,8 +82,39 @@ const RegistrationForm = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleFileChange = (e) => {
-    setFiles({ ...files, [e.target.name]: e.target.files[0] });
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    setFiles({ ...files, [e.target.name]: file });
+    if (!file) return;
+
+    if (e.target.name === 'selfie') {
+      if (facePreview) URL.revokeObjectURL(facePreview);
+      setFacePreview(URL.createObjectURL(file));
+      setFaceEmbedding(null);
+      setFaceStatus({ kind: 'checking', score: null, message: 'Reading face in your browser. The photo never leaves this device.' });
+      try {
+        const result = await detectFaceFromFile(file);
+        setFaceEmbedding(result.embedding);
+        setFaceStatus({
+          kind: 'ok',
+          score: result.detection?.score ?? null,
+          message: 'Face found. Only a biometric embedding will be sent for registration.',
+        });
+      } catch (err) {
+        setFaceStatus({ kind: 'fail', score: null, message: `No usable face in this photo (${err.message}). Choose a front facing, well lit photo and try again.` });
+      }
+    }
+
+    if (e.target.name === 'birthCertificate') {
+      try {
+        const bytes = await file.arrayBuffer();
+        const digest = await crypto.subtle.digest('SHA-512', bytes);
+        const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+        setDocFingerprint(hex);
+      } catch {
+        setDocFingerprint(null);
+      }
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -89,15 +129,20 @@ const RegistrationForm = () => {
     }
     setIsLoading(true);
 
-    // Extract face embedding client-side (raw image never leaves device)
-    let embedding = null;
-    try {
-      const faceResult = await detectFaceFromFile(files.selfie);
-      embedding = faceResult.embedding;
-    } catch (err) {
-      setMessage({ type: 'danger', text: 'Face detection failed: ' + err.message });
-      setIsLoading(false);
-      return;
+    // Extract face embedding client-side (raw image never leaves device).
+    // Reuse the embedding from the live preview when the photo has not
+    // changed since it was evaluated.
+    let embedding = faceEmbedding;
+    if (!embedding) {
+      try {
+        const faceResult = await detectFaceFromFile(files.selfie);
+        embedding = faceResult.embedding;
+        setFaceEmbedding(embedding);
+      } catch (err) {
+        setMessage({ type: 'danger', text: 'Face detection failed: ' + err.message });
+        setIsLoading(false);
+        return;
+      }
     }
 
     const data = new FormData();
@@ -205,6 +250,23 @@ const RegistrationForm = () => {
                       </code>
                     </div>
                   </div>
+                  <div className="d-flex flex-column align-items-center gap-2 mt-3">
+                    <div className="print-area" style={{ display: 'flex', justifyContent: 'center' }}>
+                      <GameCard
+                        athlete={registrationResult}
+                        schoolName={schools.find((s) => String(s.id) === String(registrationResult.school_id))?.name}
+                      />
+                    </div>
+                    <div className="d-flex gap-2">
+                      <Button variant="primary" size="sm" onClick={() => window.print()}>
+                        <i className="bi bi-printer me-1"></i>Print game card
+                      </Button>
+                      <a className="btn btn-outline-secondary btn-sm" href={`/team-card/${encodeURIComponent(registrationResult.did || '')}`} target="_blank" rel="noreferrer">
+                        Open live record
+                      </a>
+                    </div>
+                    <div className="small text-muted">Print this card for the athlete. Officials scan the QR at the gate and see the live registry record.</div>
+                  </div>
                 </Alert>
               )}
 
@@ -278,6 +340,21 @@ const RegistrationForm = () => {
                         </OverlayTrigger>
                       </Form.Label>
                       <Form.Control type="file" name="selfie" accept="image/*" onChange={handleFileChange} required />
+                      {facePreview && (
+                        <div className="d-flex align-items-center gap-2 mt-2">
+                          <img src={facePreview} alt="Selected athlete photo preview" style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px' }} />
+                          <div className="small">
+                            {faceStatus.kind === 'checking' && <span className="text-info"><Spinner animation="border" size="sm" className="me-1" />{faceStatus.message}</span>}
+                            {faceStatus.kind === 'ok' && (
+                              <span className="text-success">
+                                <i className="bi bi-check-circle-fill me-1"></i>
+                                Face ready{faceStatus.score !== null ? ` (confidence ${Math.round(faceStatus.score * 100)}%)` : ''}. {faceStatus.message}
+                              </span>
+                            )}
+                            {faceStatus.kind === 'fail' && <span className="text-danger">{faceStatus.message}</span>}
+                          </div>
+                        </div>
+                      )}
                     </Form.Group>
                     <Form.Group className="mb-3">
                       <Form.Label>
@@ -287,6 +364,12 @@ const RegistrationForm = () => {
                         </OverlayTrigger>
                       </Form.Label>
                       <Form.Control type="file" name="birthCertificate" accept="application/pdf" onChange={handleFileChange} required />
+                      {docFingerprint && (
+                        <div className="small mt-2 text-success" style={{ wordBreak: 'break-all' }}>
+                          <i className="bi bi-file-earmark-lock me-1"></i>
+                          Document fingerprint (SHA-512): {docFingerprint.slice(0, 32)}... This hash is stored encrypted at enrolment and rechecked by the tamper check.
+                        </div>
+                      )}
                     </Form.Group>
                   </Col>
                 </Row>

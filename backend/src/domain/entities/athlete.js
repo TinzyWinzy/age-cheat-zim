@@ -23,6 +23,7 @@ class Athlete {
     this.nftMetadataUri = data.nftMetadataUri || data.nft_metadata_uri || null;
     this.registeredAt = data.registeredAt || data.registered_at || new Date();
     this.revocationReason = data.revocationReason || null;
+    this.teamId = data.teamId || data.team_id || null;
   }
 
   get age() {
@@ -67,6 +68,7 @@ class Athlete {
       nft_token_id: this.nftTokenId,
       nft_metadata_uri: this.nftMetadataUri,
       registered_at: this.registeredAt,
+      team_id: this.teamId,
     };
   }
 

@@ -21,6 +21,7 @@ export async function loadFaceModels() {
   if (modelsLoaded) return;
   await Promise.all([
     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+    faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
     faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
     faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
   ]);
@@ -48,6 +49,20 @@ export async function detectFace(imageElement) {
       .withFaceLandmarks()
       .withFaceDescriptor();
     if (detection) break;
+  }
+
+  if (!detection) {
+    // SSD MobileNet is slower but far more reliable on small, cropped or
+    // low resolution uploads where the tiny detector sees nothing. It
+    // runs only after both tiny attempts have already failed.
+    try {
+      detection = await faceapi
+        .detectSingleFace(imageElement, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+    } catch {
+      detection = null;
+    }
   }
 
   if (!detection) {
@@ -81,7 +96,20 @@ export async function detectFaceFromFile(file) {
     const img = new Image();
     img.onload = async () => {
       try {
-        const result = await detectFace(img);
+        // Upscale thumbnails onto a canvas first. A 128px avatar upload
+        // gives both detectors too few pixels to work with, while the
+        // same face drawn at 800px wide detects reliably.
+        let source = img;
+        if (img.naturalWidth > 0 && img.naturalWidth < 640) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 800;
+          canvas.height = Math.round(800 * (img.naturalHeight / img.naturalWidth));
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          source = canvas;
+        }
+        const result = await detectFace(source);
         URL.revokeObjectURL(img.src);
         resolve(result);
       } catch (err) {

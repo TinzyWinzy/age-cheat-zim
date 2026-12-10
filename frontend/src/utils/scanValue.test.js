@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseScannedValue } from './scanValue';
+import { parseScannedValue, parseTeamId } from './scanValue';
 
 const DID = 'did:ethr:0xBfEB20b4e12E5b5D4952c18b180A0Ca5849A69cB';
 
@@ -21,6 +21,11 @@ describe('parseScannedValue', () => {
   it('extracts the subject DID from a verifiable credential JWT', () => {
     const jwt = `${toBase64Url({ alg: 'ES256' })}.${toBase64Url({ sub: DID, iss: 'did:ethr:issuer' })}.signature`;
     expect(parseScannedValue(jwt)).toEqual(DID);
+  });
+
+  it('extracts a team passport id from a team URL', () => {
+    expect(parseTeamId('https://age-cheat-zim.vercel.app/team/42')).toEqual('42');
+    expect(parseTeamId(`https://age-cheat-zim.vercel.app/team-card/${encodeURIComponent(DID)}`)).toBeNull();
   });
 
   it('rejects empty and unrelated values', () => {

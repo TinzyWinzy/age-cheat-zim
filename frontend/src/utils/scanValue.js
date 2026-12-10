@@ -8,6 +8,14 @@
 // The gate scanner accepts all three so an official never has to know
 // which QR a coach printed.
 
+// A scanned team passport QR carries /team/<id>. The gate scanner opens
+// the passport directly instead of treating the URL as an athlete DID.
+export const parseTeamId = (raw) => {
+  if (!raw || typeof raw !== 'string') return null;
+  const match = raw.trim().match(/\/team\/(\d+)(?:[/?#\s]|$)/);
+  return match ? match[1] : null;
+};
+
 export const parseScannedValue = (raw) => {
   if (!raw || typeof raw !== 'string') return null;
   const value = raw.trim();

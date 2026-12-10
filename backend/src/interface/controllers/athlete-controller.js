@@ -30,6 +30,7 @@ class AthleteController {
       selfie: null, // No raw image — client sends embedding only
       embedding: embedding,
       consentGrantedBy: req.body.consentGrantedBy || req.body.guardianName,
+      teamId: req.body.team_id || req.body.teamId || null,
     });
     const result = await this.registerAthleteUseCase.execute(dto);
     // Return the verifiable credential alongside the athlete record. The

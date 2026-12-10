@@ -314,6 +314,64 @@ const createRouter = (container) => {
     })
   );
 
+  // Teams
+  // A school representative registers a squad as one team, then enrols
+  // each athlete against the team id. The team passport at /team/:id is
+  // what a field operator opens at the gate: the full registered squad
+  // with a link to each child individual game card and public check.
+  router.post('/teams', requireRole('registrar', 'admin'), asyncHandler(async (req, res) => {
+    const { name, schoolId, school_id, sport, season, coachName, coach_name } = req.body || {};
+    if (!name || !(schoolId || school_id) || !sport) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'name, schoolId and sport are required' } });
+    }
+    const { rows } = await container.db.query(
+      `INSERT INTO teams (name, school_id, sport, season, coach_name, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [String(name), Number(schoolId || school_id), String(sport), String(season || new Date().getFullYear()), coachName || coach_name || null, req.user.id]
+    );
+    await container.logRepo.save({
+      action: `Team registered: ${rows[0].name} (${rows[0].sport})`,
+      actor: req.user.email || 'registrar',
+      did: null,
+      payload: { teamId: rows[0].id, schoolId: rows[0].school_id },
+    });
+    res.status(201).json(rows[0]);
+  }));
+
+  router.get('/teams', requireRole('registrar', 'admin', 'field_operator'), asyncHandler(async (req, res) => {
+    const { rows } = await container.db.query(
+      `SELECT t.*, s.name AS school_name, COUNT(a.id)::int AS athlete_count
+       FROM teams t
+       LEFT JOIN schools s ON s.id = t.school_id
+       LEFT JOIN athletes a ON a.team_id = t.id
+       GROUP BY t.id, s.name
+       ORDER BY t.created_at DESC LIMIT 100`
+    );
+    res.json(rows);
+  }));
+
+  router.get('/teams/:id', requireRole('registrar', 'admin', 'field_operator'), asyncHandler(async (req, res) => {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Team id must be numeric' } });
+    }
+    const teamRes = await container.db.query(
+      `SELECT t.*, s.name AS school_name FROM teams t LEFT JOIN schools s ON s.id = t.school_id WHERE t.id = $1`,
+      [req.params.id]
+    );
+    if (teamRes.rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No team with that id' } });
+    }
+    const athletesRes = await container.db.query(
+      `SELECT id, name, dob, gender, sport, school_id, did, status FROM athletes WHERE team_id = $1 ORDER BY name ASC`,
+      [req.params.id]
+    );
+    const athletes = athletesRes.rows.map((row) => ({
+      ...row,
+      dob: row.dob ? new Date(row.dob).toISOString().split('T')[0] : null,
+    }));
+    res.json({ ...teamRes.rows[0], athletes });
+  }));
+
   // Appeals
   // A guardian or athlete appeal is persisted with the submitting account,
   // and the adjudication panel reads them through GET /appeals. Submission

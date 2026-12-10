@@ -1,5 +1,5 @@
 class RegisterAthleteDTO {
-  constructor({ name, dob, gender, school_id, sport, birthCertificate, selfie, embedding, consentGrantedBy }) {
+  constructor({ name, dob, gender, school_id, sport, birthCertificate, selfie, embedding, consentGrantedBy, teamId }) {
     this.name = name;
     this.dob = dob;
     this.gender = gender || null;
@@ -9,6 +9,7 @@ class RegisterAthleteDTO {
     this.selfie = selfie;
     this.embedding = embedding || null;
     this.consentGrantedBy = consentGrantedBy || null;
+    this.teamId = teamId ? Number(teamId) : null;
   }
 }
 

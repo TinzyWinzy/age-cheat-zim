@@ -21,11 +21,11 @@ class PostgresAthleteRepository extends AthleteRepository {
 
   async save(athlete) {
     const { rows } = await this.db.query(
-      `INSERT INTO athletes (name, dob, gender, school_id, sport, did, ipfs_hash, selfie_ipfs_hash, biometric_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO athletes (name, dob, gender, school_id, sport, did, ipfs_hash, selfie_ipfs_hash, biometric_hash, team_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [athlete.name, athlete.dob, athlete.gender, athlete.schoolId, athlete.sport,
-       athlete.did, athlete.ipfsHash, athlete.selfieIpfsHash, athlete.biometricHash]
+       athlete.did, athlete.ipfsHash, athlete.selfieIpfsHash, athlete.biometricHash, athlete.teamId || null]
     );
     return Athlete.fromDB(rows[0]);
   }

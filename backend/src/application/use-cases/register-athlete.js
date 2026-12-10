@@ -102,6 +102,7 @@ class RegisterAthleteUseCase {
       ipfs_hash: ipfsHashes.metadataHash, // Now a content hash from secure document store
       selfie_ipfs_hash: null,
       biometric_hash: biometricHash.toJSON(),
+      team_id: dto.teamId || null,
     });
     const saved = await this.athleteRepo.save(athlete);
 

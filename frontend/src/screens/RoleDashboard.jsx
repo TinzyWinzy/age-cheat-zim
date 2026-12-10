@@ -140,6 +140,7 @@ const SECTIONS = {
       title: 'Enrolment',
       actions: [
         { to: '/register', label: 'Register athlete', hint: 'Issue a credential', icon: 'bi-person-plus' },
+        { to: '/register-team', label: 'Register a team', hint: 'Squad enrolment and printed game cards', icon: 'bi-people-fill' },
         { to: '/verify', label: 'Verify ID', hint: 'Confirm a card at the desk', icon: 'bi-search' },
       ],
     },

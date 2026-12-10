@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import jsQR from 'jsqr';
-import { parseScannedValue } from '../utils/scanValue';
+import { useNavigate } from 'react-router-dom';
+import { parseScannedValue, parseTeamId } from '../utils/scanValue';
 import {
   Container,
   Row,
@@ -46,6 +47,7 @@ const CameraPreflight = () => {
 };
 
 const VerificationPage = () => {
+  const navigate = useNavigate();
   const [did, setDid] = useState('');
   const [verificationResult, setVerificationResult] = useState(null);
   const [message, setMessage] = useState(null);
@@ -104,6 +106,12 @@ const VerificationPage = () => {
           const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const code = jsQR(imageData.data, imageData.width, imageData.height);
           if (code?.data) {
+            const scannedTeamId = parseTeamId(code.data);
+            if (scannedTeamId) {
+              stopScan();
+              navigate(`/team/${scannedTeamId}`);
+              return;
+            }
             const parsed = parseScannedValue(code.data);
             if (parsed) {
               setDid(parsed);
