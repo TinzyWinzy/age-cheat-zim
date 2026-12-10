@@ -1,0 +1,34 @@
+{
+  "@context": {
+    "ato": "https://agetrust.example/ontology/ato#",
+    "id": "@id",
+    "type": "@type",
+    "sha256": "ato:sha256",
+    "path": "ato:path",
+    "bytes": "ato:bytes"
+  },
+  "id": "ato:AssuranceManifest",
+  "type": "ato:AssuranceManifest",
+  "ato:version": "1.0.0",
+  "ato:generatedBy": "scripts/hash-manifest.mjs",
+  "ato:policy": "private/policy.v1.json",
+  "ato:rootSha256": "d42279e389457c8d45fa725c391ff0cd2e68be2788cbd3c0f814b0e1200b88cb",
+  "ato:artefacts": [
+    {
+      "path": "private/policy.v1.json",
+      "sha256": "3bb22254eb993aeea0866a580d55421b2ecbd67163669c7a7ce2eb040225c359",
+      "bytes": 351
+    },
+    {
+      "path": "private/trees/age-eligibility.v1.json",
+      "sha256": "0a12f2c506296c05dde822e5b9ce415650c0235769dc2f420fb89ecf669792fd",
+      "bytes": 2085
+    },
+    {
+      "path": "private/weights/facenet-512.v1.json",
+      "sha256": "a83afbaf160147d4e3596db641e872cb1cc9e8c979c1b2cd4aca3dad9d8e8d71",
+      "bytes": 320
+    }
+  ],
+  "ato:note": "Hashes only. No private tree logic, thresholds, weights or PII are published. Auditors compare these hashes against the artefacts supplied under NDA to prove the governance data they replay is the governance data that produced the verdict."
+}

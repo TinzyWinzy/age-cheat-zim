@@ -8,7 +8,9 @@ RUN apt-get update && apt-get install -y libgl1 libglib2.0-0 && rm -rf /var/lib/
 COPY requirements.txt ./
 RUN pip install --default-timeout=100 --no-cache-dir -r requirements.txt
 
-COPY .deepface /root/.deepface
+# Download FaceNet weights at build time instead of bundling from git
+COPY download_deepface_weights.py ./
+RUN python download_deepface_weights.py
 
 COPY app.py ./
 

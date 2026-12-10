@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390">
+<title>AgeTrust - Verify ID (Polished)</title>
+<style>
+/* === Design Tokens === */
+:root {
+  --color-brand-primary: #0B1F3A;
+  --color-brand-secondary: #1E3A5F;
+  --color-brand-accent: #22C55E;
+  --color-success: #22C55E;
+  --color-success-bg: #F0FDF4;
+  --color-success-border: #BBF7D0;
+  --color-error: #EF4444;
+  --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FDE68A;
+  --color-info: #3B82F6;
+  --color-info-bg: #DBEAFE;
+  --color-info-border: #BFDBFE;
+  --color-neutral-900: #0F172A;
+  --color-neutral-700: #334155;
+  --color-neutral-500: #64748B;
+  --color-neutral-300: #CBD5E1;
+  --color-neutral-100: #F1F5F9;
+  --color-neutral-50: #F8FAFC;
+  --color-neutral-0: #FFFFFF;
+  --font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 16px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 3px rgba(15,23,42,0.06);
+  --shadow-md: 0 1px 3px rgba(15,23,42,0.06), 0 4px 12px rgba(15,23,42,0.04);
+  --shadow-lg: 0 6px 16px rgba(37,99,235,0.3);
+}
+
+/* === Reset === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* === Base === */
+body {
+  font-family: var(--font-family);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* === Layout === */
+.phone {
+  width: 390px;
+  height: 844px;
+  background: var(--color-neutral-50);
+  display: flex;
+  flex-direction: column;
+}
+
+/* === Header === */
+.header {
+  background: linear-gradient(135deg, var(--color-brand-primary) 0%, var(--color-brand-secondary) 100%);
+  color: var(--color-neutral-0);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  border-bottom-left-radius: 24px;
+  border-bottom-right-radius: 24px;
+  flex-shrink: 0;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--color-brand-primary);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+
+.brand-sub {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 1px;
+  font-weight: 500;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: rgba(34,197,94,0.18);
+  color: #86EFAC;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(34,197,94,0.3);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-brand-accent);
+  flex-shrink: 0;
+}
+
+/* === Offline Banner === */
+.offline-banner {
+  margin: var(--space-4) var(--space-5) 0;
+  background: var(--color-warning-bg);
+  color: #92400E;
+  border: 1px solid var(--color-warning-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-3) var(--space-4);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* === Content === */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* === Cards === */
+.card {
+  background: var(--color-neutral-0);
+  border-radius: var(--radius-3xl);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-neutral-300);
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: var(--space-3);
+}
+
+/* === Camera Readiness === */
+.cam-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.cam-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-xl);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.cam-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cam-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-neutral-900);
+  line-height: 1.3;
+}
+
+.cam-sub {
+  font-size: 12px;
+  color: var(--color-neutral-500);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.cam-badge {
+  background: var(--color-success-bg);
+  color: #15803D;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+/* === Input Section === */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: var(--space-2);
+}
+
+.input-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.input {
+  flex: 1;
+  padding: 14px 16px;
+  border-radius: var(--radius-xl);
+  border: 1.5px solid var(--color-neutral-300);
+  background: var(--color-neutral-0);
+  font-size: 14px;
+  color: var(--color-neutral-900);
+  outline: none;
+  font-family: var(--font-mono);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus {
+  border-color: var(--color-info);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+.input::placeholder {
+  color: var(--color-neutral-500);
+  font-family: var(--font-family);
+}
+
+.scan-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-xl);
+  border: none;
+  background: var(--color-brand-primary);
+  color: var(--color-neutral-0);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  flex-shrink: 0;
+}
+
+.scan-btn:hover {
+  background: var(--color-brand-secondary);
+}
+
+.scan-btn:active {
+  transform: scale(0.96);
+}
+
+.scan-btn:disabled {
+  background: var(--color-neutral-300);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.verify-btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: var(--radius-2xl);
+  background: linear-gradient(135deg, var(--color-info) 0%, #1D4ED8 100%);
+  color: var(--color-neutral-0);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+  letter-spacing: 0.2px;
+}
+
+.verify-btn:hover {
+  box-shadow: 0 8px 20px rgba(37,99,235,0.35);
+}
+
+.verify-btn:active {
+  transform: scale(0.98);
+}
+
+.verify-btn:disabled {
+  background: var(--color-neutral-300);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* === Result Card === */
+.result {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--color-success-border);
+  background: var(--color-success-bg);
+}
+
+.result-head {
+  background: linear-gradient(135deg, var(--color-success) 0%, #16A34A 100%);
+  color: var(--color-neutral-0);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.result-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.result-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.result-sub {
+  font-size: 12px;
+  opacity: 0.9;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.result-body {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-neutral-0);
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-neutral-100);
+  font-size: 13px;
+  gap: var(--space-3);
+}
+
+.result-row:last-child {
+  border-bottom: none;
+}
+
+.result-key {
+  color: var(--color-neutral-500);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.result-value {
+  color: var(--color-neutral-900);
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stale-banner {
+  margin-top: var(--space-3);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: #9A3412;
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  line-height: 1.4;
+}
+
+/* === Result State Chips === */
+.states-section {
+  margin-top: var(--space-2);
+}
+
+.states-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: var(--space-2);
+}
+
+.states-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.chip-success { background: var(--color-success-bg); color: #15803D; border: 1px solid var(--color-success-border); }
+.chip-error { background: var(--color-error-bg); color: #991B1B; border: 1px solid var(--color-error-border); }
+.chip-warning { background: var(--color-warning-bg); color: #92400E; border: 1px solid var(--color-warning-border); }
+.chip-neutral { background: var(--color-neutral-100); color: var(--color-neutral-700); border: 1px solid var(--color-neutral-300); }
+
+/* === Bottom Nav === */
+.bottom-nav {
+  display: flex;
+  justify-content: space-around;
+  padding: var(--space-3) var(--space-2) var(--space-5);
+  background: var(--color-neutral-0);
+  border-top: 1px solid var(--color-neutral-300);
+  flex-shrink: 0;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--color-neutral-500);
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  transition: color 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.nav-item:hover {
+  background: var(--color-neutral-100);
+}
+
+.nav-item.active {
+  color: var(--color-info);
+}
+
+.nav-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* === Focus States === */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+}
+
+/* === Transitions === */
+.card, .result, .input, .scan-btn, .verify-btn, .nav-item {
+  transition: all 0.15s ease;
+}
+
+/* === Reduced Motion === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-row">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">A</div>
+        <div class="brand-text">
+          <div class="brand-name">AgeTrust</div>
+          <div class="brand-sub">Field verification</div>
+        </div>
+      </div>
+      <div class="status-pill" role="status" aria-label="Connection status: Online">
+        <span class="status-dot" aria-hidden="true"></span>
+        Online
+      </div>
+    </div>
+  </header>
+
+  <!-- Offline Banner (shown when offline) -->
+  <div class="offline-banner" role="alert" aria-live="polite">
+    <span aria-hidden="true">&#128244;</span>
+    <span>Offline. Only cached records can be verified.</span>
+  </div>
+
+  <!-- Content -->
+  <main class="content" role="main">
+
+    <!-- Camera Readiness Card -->
+    <section class="card" aria-labelledby="camera-heading">
+      <div class="cam-row">
+        <div class="cam-icon" aria-hidden="true">&#128247;</div>
+        <div class="cam-text">
+          <div class="cam-title" id="camera-heading">Camera ready</div>
+          <div class="cam-sub">Pre-flight passed &middot; QR scanning available</div>
+        </div>
+        <div class="cam-badge" role="status">Ready</div>
+      </div>
+    </section>
+
+    <!-- Verify Input Section -->
+    <section aria-labelledby="verify-heading">
+      <div class="section-label" id="verify-heading">Verify athlete</div>
+      <div class="input-row">
+        <label for="did-input" class="sr-only">Athlete DID</label>
+        <input
+          id="did-input"
+          class="input"
+          type="text"
+          placeholder="Paste or type DID (did:ethr:...)"
+          value="did:ethr:0x4a...9f2c"
+          aria-describedby="did-hint"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          class="scan-btn"
+          type="button"
+          aria-label="Scan QR code"
+          title="Scan QR code with camera"
+        >
+          <span aria-hidden="true">&#9635;</span>
+        </button>
+      </div>
+      <p id="did-hint" class="sr-only">Enter the athlete's decentralized identifier or scan their team card QR code.</p>
+      <button class="verify-btn" type="button" aria-label="Verify athlete eligibility">
+        Verify eligibility
+      </button>
+    </section>
+
+    <!-- Result Card -->
+    <section class="result" aria-labelledby="result-heading" aria-live="polite">
+      <div class="result-head">
+        <div class="result-icon" aria-hidden="true">&#10003;</div>
+        <div class="result-text">
+          <div class="result-title" id="result-heading">Eligible</div>
+          <div class="result-sub">Credential valid &middot; cleared to play</div>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="result-row">
+          <span class="result-key">Athlete</span>
+          <span class="result-value">T. Moyo</span>
+        </div>
+        <div class="result-row">
+          <span class="result-key">Age band</span>
+          <span class="result-value">U-15</span>
+        </div>
+        <div class="result-row">
+          <span class="result-key">Sport</span>
+          <span class="result-value">Football</span>
+        </div>
+        <div class="result-row">
+          <span class="result-key">School</span>
+          <span class="result-value">Mbare HS</span>
+        </div>
+        <div class="result-row">
+          <span class="result-key">Credential</span>
+          <span class="result-value" style="color: var(--color-success);">Valid</span>
+        </div>
+        <div class="result-row">
+          <span class="result-key">Verified</span>
+          <span class="result-value">12 seconds ago</span>
+        </div>
+        <div class="stale-banner" role="status">
+          <span aria-hidden="true">&#9888;</span>
+          <span>Cached record, 12s old. Refresh when signal returns.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result State Chips -->
+    <section class="states-section" aria-label="Possible verification results">
+      <div class="states-label">Result states</div>
+      <div class="states-row">
+        <span class="state-chip chip-success" role="status">&#10003; Eligible</span>
+        <span class="state-chip chip-error" role="status">&#10007; Ineligible</span>
+        <span class="state-chip chip-error" role="status">&#128683; Revoked</span>
+        <span class="state-chip chip-warning" role="status">&#9888; Stale</span>
+        <span class="state-chip chip-warning" role="status">? Not on roster</span>
+        <span class="state-chip chip-neutral" role="status">&#128244; Offline</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-item active" role="button" tabindex="0" aria-label="Verify" aria-current="page">
+      <span class="nav-icon" aria-hidden="true">&#128269;</span>
+      <span>Verify</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Roster">
+      <span class="nav-icon" aria-hidden="true">&#128203;</span>
+      <span>Roster</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Alerts">
+      <span class="nav-icon" aria-hidden="true">&#9888;</span>
+      <span>Alerts</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Settings">
+      <span class="nav-icon" aria-hidden="true">&#9881;</span>
+      <span>Settings</span>
+    </div>
+  </nav>
+
+</div>
+
+<!-- Screen reader only styles -->
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+</style>
+
+</body>
+</html>

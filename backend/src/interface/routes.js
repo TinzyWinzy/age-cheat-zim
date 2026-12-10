@@ -59,6 +59,7 @@ const createRouter = (container) => {
   // Athlete routes
   router.post(
     '/register-athlete',
+    requireRole('registrar', 'admin'),
     upload.fields([{ name: 'birthCertificate', maxCount: 1 }, { name: 'selfie', maxCount: 1 }]),
     registerValidator,
     validate,
@@ -224,6 +225,84 @@ const createRouter = (container) => {
       did: rows[0].athlete_did,
     });
     res.json({ removed: true, id: rows[0].id });
+  }));
+
+  // Athlete account links
+  // An athlete login sees a credential only because an administrator linked
+  // the account to a registered athlete DID. Linking writes users.did and
+  // records an audit entry, mirroring guardian links above.
+  router.post('/athlete-links', requireRole('admin'), asyncHandler(async (req, res) => {
+    const { athleteEmail, athleteDid } = req.body || {};
+    if (!athleteEmail || !athleteDid) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'athleteEmail and athleteDid are required' } });
+    }
+    const user = await container.db.query(
+      `SELECT u.id, r.name AS role FROM users u LEFT JOIN roles r ON u.role_id = r.id WHERE u.email = $1`,
+      [athleteEmail]
+    );
+    if (user.rows.length === 0) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No user with that email' } });
+    }
+    if (user.rows[0].role !== 'athlete') {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Linked account must have the athlete role' } });
+    }
+    const athlete = await container.athleteRepo.findByDid(athleteDid);
+    if (!athlete) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No athlete with that DID' } });
+    }
+    await container.db.query('UPDATE users SET did = $1 WHERE id = $2', [athleteDid, user.rows[0].id]);
+    await container.logRepo.save({
+      action: `Athlete account link recorded: ${athleteEmail} -> ${athleteDid}`,
+      actor: req.user.email || 'admin',
+      did: athleteDid,
+      payload: { linkedUserId: user.rows[0].id },
+    });
+    res.status(201).json({ athleteEmail, athleteDid, linked: true });
+  }));
+
+  // Appeals
+  // A guardian or athlete appeal is persisted with the submitting account,
+  // and the adjudication panel reads them through GET /appeals. Submission
+  // is an authenticated act, so actor identity comes from the session.
+  router.post('/appeals', requireRole('athlete', 'guardian'), asyncHandler(async (req, res) => {
+    const { reason, evidence, contactEmail } = req.body || {};
+    if (!reason || !evidence || !contactEmail) {
+      return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'reason, evidence and contactEmail are required' } });
+    }
+    const { rows } = await container.db.query(
+      `INSERT INTO appeals (submitted_by, reason, evidence, contact_email, status)
+       VALUES ($1, $2, $3, $4, 'submitted') RETURNING id, reason, status, created_at`,
+      [req.user.id, String(reason), String(evidence), String(contactEmail)]
+    );
+    await container.logRepo.save({
+      action: `Appeal submitted by ${req.user.email || req.user.id}`,
+      actor: req.user.email || 'appeal',
+      did: req.user.did || null,
+      payload: { appealId: rows[0].id, reason: String(reason) },
+    });
+    res.status(201).json({ id: rows[0].id, reason: rows[0].reason, status: rows[0].status, createdAt: rows[0].created_at });
+  }));
+
+  router.get('/appeals', requireRole('adjudicator', 'admin'), asyncHandler(async (req, res) => {
+    const { rows } = await container.db.query(
+      `SELECT a.id, a.reason, a.evidence, a.contact_email, a.status, a.created_at,
+              u.display_name AS submitted_by_name, u.email AS submitted_by_email, r.name AS submitted_by_role
+       FROM appeals a
+       JOIN users u ON u.id = a.submitted_by
+       LEFT JOIN roles r ON r.id = u.role_id
+       ORDER BY (a.status = 'submitted') DESC, a.created_at DESC LIMIT 100`
+    );
+    res.json(rows.map((row) => ({
+      id: row.id,
+      reason: row.reason,
+      evidence: row.evidence,
+      contactEmail: row.contact_email,
+      status: row.status,
+      createdAt: row.created_at,
+      submittedByName: row.submitted_by_name,
+      submittedByEmail: row.submitted_by_email,
+      submittedByRole: row.submitted_by_role,
+    })));
   }));
 
   // ---------------------------------------------------------------------------

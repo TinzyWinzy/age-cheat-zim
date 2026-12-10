@@ -185,6 +185,14 @@ body:has(.lp) {
   align-items: center;
 }
 
+/* Grid items default to min-width auto; without this a wide child (the
+   credential card) locks the 1fr track past the viewport and gets clipped. */
+.lp-hero-inner > *,
+.lp-offline-inner > *,
+.lp-problem-grid > * {
+  min-width: 0;
+}
+
 .lp-lede {
   margin: 24px 0 0;
   max-width: 52ch;
@@ -204,6 +212,7 @@ body:has(.lp) {
 .lp-card-wrap {
   justify-self: end;
   width: min(100%, 460px);
+  min-width: 0;
 }
 
 .lp-card {
@@ -769,6 +778,95 @@ body:has(.lp) {
 
   .lp-display {
     max-width: 18ch;
+  }
+}
+
+/* --- Narrow phones (Galaxy A14 class and below) --------------- */
+
+@media (max-width: 480px) {
+  .lp-hero {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .lp-section,
+  .lp-offline,
+  .lp-cta {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .lp-display {
+    font-size: clamp(30px, 9.5vw, 40px);
+    max-width: none;
+  }
+
+  .lp-lede {
+    font-size: 15px;
+  }
+
+  .lp-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lp-btn {
+    text-align: center;
+  }
+
+  .lp-card {
+    transform: none;
+    padding: 16px 14px 12px;
+  }
+
+  .lp-card-body {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .lp-card-photo {
+    width: 56px;
+    height: 68px;
+    font-size: 18px;
+  }
+
+  .lp-card-name {
+    font-size: 19px;
+  }
+
+  .lp-card-fields dl > div {
+    flex-wrap: wrap;
+  }
+
+  .lp-card-fields dt {
+    flex-basis: 64px;
+  }
+
+  .lp-card-fields dd {
+    overflow-wrap: anywhere;
+  }
+
+  .lp-qr {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .lp-stamp {
+    width: 84px;
+    height: 84px;
+    right: 10px;
+    bottom: 44px;
+  }
+
+  .lp-stamp-inner {
+    width: 68px;
+    height: 68px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+  }
+
+  .lp-stamp-inner small {
+    font-size: 6px;
   }
 }
 

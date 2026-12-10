@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=390">
+<title>AgeTrust - Team Card (Polished)</title>
+<style>
+:root {
+  --color-brand-primary: #0B1F3A;
+  --color-brand-secondary: #1E3A5F;
+  --color-brand-accent: #22C55E;
+  --color-success: #22C55E;
+  --color-success-bg: #F0FDF4;
+  --color-success-border: #BBF7D0;
+  --color-error: #EF4444;
+  --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+  --color-warning: #F59E0B;
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FDE68A;
+  --color-info: #3B82F6;
+  --color-neutral-900: #0F172A;
+  --color-neutral-700: #334155;
+  --color-neutral-500: #64748B;
+  --color-neutral-300: #CBD5E1;
+  --color-neutral-100: #F1F5F9;
+  --color-neutral-50: #F8FAFC;
+  --color-neutral-0: #FFFFFF;
+  --font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", monospace;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --radius-sm: 6px; --radius-md: 8px; --radius-lg: 10px; --radius-xl: 12px; --radius-2xl: 14px; --radius-3xl: 16px; --radius-full: 999px;
+  --shadow-sm: 0 1px 3px rgba(15,23,42,0.06);
+  --shadow-md: 0 1px 3px rgba(15,23,42,0.06), 0 4px 12px rgba(15,23,42,0.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.phone {
+  width: 390px;
+  height: 844px;
+  background: linear-gradient(180deg, var(--color-brand-primary) 0%, var(--color-brand-primary) 240px, var(--color-neutral-100) 240px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.header {
+  padding: var(--space-5) var(--space-5) 0;
+  color: var(--color-neutral-0);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.brand { display: flex; align-items: center; gap: var(--space-3); }
+.brand-icon {
+  width: 36px; height: 36px; border-radius: var(--radius-lg);
+  background: var(--color-brand-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: var(--color-brand-primary); font-size: 16px; flex-shrink: 0;
+}
+.brand-text { display: flex; flex-direction: column; }
+.brand-name { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
+.brand-sub { font-size: 11px; opacity: 0.7; margin-top: 1px; font-weight: 500; }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  background: rgba(34,197,94,0.18); color: #86EFAC;
+  font-size: 11px; font-weight: 700; padding: 6px 12px;
+  border-radius: var(--radius-full); border: 1px solid rgba(34,197,94,0.3);
+}
+
+/* Hero */
+.hero {
+  flex-shrink: 0;
+  text-align: center;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  color: var(--color-neutral-0);
+}
+
+.avatar {
+  width: 88px; height: 88px; border-radius: 50%;
+  margin: 0 auto var(--space-3);
+  background: linear-gradient(135deg, var(--color-info) 0%, #1D4ED8 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; font-weight: 800; color: var(--color-neutral-0);
+  border: 4px solid rgba(255,255,255,0.2);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+}
+
+.hero-name {
+  font-size: 20px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2;
+}
+
+.hero-meta {
+  font-size: 13px; opacity: 0.8; margin-top: 2px; font-weight: 500;
+}
+
+.status-badge {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  margin-top: var(--space-3);
+  background: var(--color-success); color: #052E16;
+  font-size: 12px; font-weight: 800;
+  padding: 7px 16px; border-radius: var(--radius-full);
+}
+
+/* Content */
+.content {
+  flex: 1; overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  display: flex; flex-direction: column; gap: var(--space-3);
+}
+
+/* Card */
+.card {
+  background: var(--color-neutral-0);
+  border-radius: var(--radius-3xl);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-neutral-300);
+}
+
+.card-title {
+  font-size: 11px; font-weight: 700;
+  color: var(--color-neutral-500);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: var(--space-3);
+}
+
+/* Row */
+.row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-neutral-100);
+  font-size: 13px; gap: var(--space-3);
+}
+
+.row:last-child { border-bottom: none; }
+.row-key { color: var(--color-neutral-500); font-weight: 600; flex-shrink: 0; }
+.row-value { color: var(--color-neutral-900); font-weight: 700; text-align: right; min-width: 0; }
+
+/* QR Section */
+.qr-section {
+  text-align: center;
+}
+
+.qr-code {
+  width: 180px; height: 180px;
+  margin: 0 auto;
+  background: var(--color-neutral-900);
+  border-radius: var(--radius-2xl);
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+}
+
+.qr-code::before {
+  content: "";
+  position: absolute; inset: 14px;
+  background:
+    repeating-linear-gradient(0deg, var(--color-neutral-0) 0 5px, var(--color-neutral-900) 5px 10px),
+    repeating-linear-gradient(90deg, var(--color-neutral-0) 0 5px, var(--color-neutral-900) 5px 10px);
+  opacity: 0.9; border-radius: var(--radius-md);
+}
+
+.qr-instruction {
+  font-size: 12px; color: var(--color-neutral-500); font-weight: 600;
+  margin-top: var(--space-3);
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2);
+}
+
+.qr-arrow {
+  font-size: 16px; color: var(--color-info);
+  animation: bounce 1.5s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.did-code {
+  font-family: var(--font-mono);
+  font-size: 11px; color: var(--color-neutral-500);
+  background: var(--color-neutral-100);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  word-break: break-all;
+  margin-top: var(--space-3);
+  line-height: 1.5;
+}
+
+.soulbound-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--color-info-bg); color: #1D4ED8;
+  font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: var(--radius-sm);
+  margin-top: var(--space-2);
+}
+
+/* Guardian Card */
+.guardian-row {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.guardian-avatar {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: linear-gradient(135deg, #7C3AED, #5B21B6);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; color: var(--color-neutral-0); font-size: 14px;
+  flex-shrink: 0;
+}
+
+.guardian-info { flex: 1; min-width: 0; }
+.guardian-name { font-size: 14px; font-weight: 700; }
+.guardian-detail { font-size: 11px; color: var(--color-neutral-500); margin-top: 1px; }
+
+.verified-badge {
+  background: var(--color-success-bg); color: #15803D;
+  font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+/* Bottom Nav */
+.bottom-nav {
+  display: flex; justify-content: space-around;
+  padding: var(--space-3) var(--space-2) var(--space-5);
+  background: var(--color-neutral-0);
+  border-top: 1px solid var(--color-neutral-300);
+  flex-shrink: 0;
+}
+
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 10px; color: var(--color-neutral-500); font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  transition: color 0.15s ease, background 0.15s ease;
+  cursor: pointer; min-width: 44px; min-height: 44px; justify-content: center;
+}
+
+.nav-item:hover { background: var(--color-neutral-100); }
+.nav-item.active { color: var(--color-info); }
+.nav-icon { font-size: 20px; line-height: 1; }
+
+/* Focus */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--color-info); outline-offset: 2px;
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border-width: 0;
+}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">A</div>
+      <div class="brand-text">
+        <div class="brand-name">AgeTrust</div>
+        <div class="brand-sub">My team card</div>
+      </div>
+    </div>
+    <div class="status-pill" role="status" aria-label="App installed">
+      <span aria-hidden="true">&#10003;</span> Installed
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" aria-labelledby="hero-name">
+    <div class="avatar" aria-hidden="true">TM</div>
+    <h1 class="hero-name" id="hero-name">Tendai Moyo</h1>
+    <p class="hero-meta">Mbare High School &middot; Football</p>
+    <div class="status-badge" role="status" aria-label="Status: Eligible, Under 15">
+      &#10003; Eligible &middot; U-15
+    </div>
+  </section>
+
+  <!-- Content -->
+  <main class="content" role="main">
+
+    <!-- Credential Details -->
+    <section class="card" aria-labelledby="cred-heading">
+      <h2 class="card-title" id="cred-heading">Credential details</h2>
+      <div class="row">
+        <span class="row-key">Date of birth</span>
+        <span class="row-value">14 Mar 2011</span>
+      </div>
+      <div class="row">
+        <span class="row-key">Gender</span>
+        <span class="row-value">Male</span>
+      </div>
+      <div class="row">
+        <span class="row-key">Sport</span>
+        <span class="row-value">Football</span>
+      </div>
+      <div class="row">
+        <span class="row-key">School ID</span>
+        <span class="row-value">MBR-042</span>
+      </div>
+      <div class="row">
+        <span class="row-key">Registered</span>
+        <span class="row-value">12 Jan 2026</span>
+      </div>
+      <div class="row">
+        <span class="row-key">NFT token</span>
+        <span class="row-value">#1842</span>
+      </div>
+      <div class="row">
+        <span class="row-key">Status</span>
+        <span class="row-value" style="color: var(--color-success);">Valid</span>
+      </div>
+    </section>
+
+    <!-- QR Code -->
+    <section class="card qr-section" aria-labelledby="qr-heading">
+      <h2 class="card-title" id="qr-heading">Team card QR</h2>
+      <div class="qr-code" role="img" aria-label="QR code for team card verification"></div>
+      <div class="qr-instruction">
+        <span class="qr-arrow" aria-hidden="true">&#8593;</span>
+        Show this code to the official at the gate
+      </div>
+      <div class="did-code">did:ethr:0x4a7f...9f2c &middot; soulbound</div>
+      <div class="soulbound-tag">&#128274; Non-transferable</div>
+    </section>
+
+    <!-- Guardian -->
+    <section class="card" aria-labelledby="guardian-heading">
+      <h2 class="card-title" id="guardian-heading">Guardian</h2>
+      <div class="guardian-row">
+        <div class="guardian-avatar" aria-hidden="true">RM</div>
+        <div class="guardian-info">
+          <div class="guardian-name">R. Moyo</div>
+          <div class="guardian-detail">Father &middot; Verified 12 Jan 2026</div>
+        </div>
+        <div class="verified-badge">&#10003; Verified</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-item active" role="button" tabindex="0" aria-label="Team card" aria-current="page">
+      <span class="nav-icon" aria-hidden="true">&#127968;</span>
+      <span>Card</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Verify">
+      <span class="nav-icon" aria-hidden="true">&#128269;</span>
+      <span>Verify</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Appeal">
+      <span class="nav-icon" aria-hidden="true">&#128221;</span>
+      <span>Appeal</span>
+    </div>
+    <div class="nav-item" role="button" tabindex="0" aria-label="Help">
+      <span class="nav-icon" aria-hidden="true">&#9881;</span>
+      <span>Help</span>
+    </div>
+  </nav>
+
+</div>
+</body>
+</html>

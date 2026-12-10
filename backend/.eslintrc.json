@@ -1,0 +1,31 @@
+{
+  "env": {
+    "node": true,
+    "es2022": true,
+    "mocha": true
+  },
+  "extends": ["eslint:recommended"],
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "script"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "no-console": "off",
+    "prefer-const": "warn",
+    "no-var": "warn",
+    "eqeqeq": ["warn", "always"],
+    "curly": ["warn", "all"],
+    "no-throw-literal": "warn"
+  },
+  "ignorePatterns": ["node_modules", "contracts", "test", "scripts", "face_service"],
+  "overrides": [
+    {
+      "files": ["src/domain/ports/**"],
+      "rules": {
+        "no-unused-vars": "off",
+        "no-useless-constructor": "off"
+      }
+    }
+  ]
+}

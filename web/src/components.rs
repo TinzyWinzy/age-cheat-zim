@@ -1,0 +1,11 @@
+// Components module
+pub mod navbar;
+pub mod install_prompt;
+pub mod camera_readiness;
+pub mod offline_indicator;
+pub mod verification_card;
+pub mod athlete_card;
+pub mod fraud_alert;
+pub mod loading_spinner;
+pub mod error_banner;
+pub mod confirm_dialog;

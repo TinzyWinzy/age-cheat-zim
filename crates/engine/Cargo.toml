@@ -1,0 +1,23 @@
+[package]
+name = "agetrust-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agetrust-ontology = { path = "../ontology" }
+agetrust-trees = { path = "../trees" }
+agetrust-crypto = { path = "../crypto" }
+agetrust-eventlog = { path = "../eventlog" }
+agetrust-nn = { path = "../nn" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+chrono = { workspace = true }
+async-trait = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

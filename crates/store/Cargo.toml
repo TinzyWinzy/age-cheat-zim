@@ -1,0 +1,24 @@
+[package]
+name = "agetrust-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agetrust-crypto = { path = "../crypto" }
+agetrust-engine = { path = "../engine" }
+agetrust-ontology = { path = "../ontology" }
+agetrust-eventlog = { path = "../eventlog" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+chrono = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+uuid = { workspace = true }
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json"] }
+
+[dev-dependencies]
+proptest = { workspace = true }

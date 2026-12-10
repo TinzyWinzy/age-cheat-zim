@@ -99,7 +99,7 @@ class AuthController {
   }
 
   async register(req, res) {
-    const { email, password, name, role, schoolId } = req.body;
+    const { email, password, name, schoolId } = req.body;
     if (!email || !password || !name) {
       return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Email, password, and name required' } });
     }
@@ -107,6 +107,11 @@ class AuthController {
     if (password.length < 8) {
       return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Password must be at least 8 characters' } });
     }
+
+    // Self-registration always creates the least-privileged role. Roles are
+    // provisioned by an administrator, never chosen by the caller: accepting
+    // `role` from the body would let anyone mint an admin account.
+    const role = 'spectator';
 
     try {
       const existing = await this.db.query('SELECT id FROM users WHERE email = $1', [email]);

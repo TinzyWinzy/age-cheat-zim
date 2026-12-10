@@ -143,6 +143,32 @@ class ChainedLogRepository {
     return rows;
   }
 
+  // Query surface required by the activity-log and dashboard use cases.
+  // The chained repository replaced the plain one, so it must answer the
+  // same questions, or the admin endpoints fail at runtime (they did).
+  async findRecent(limit = 10) {
+    const { rows } = await this.db.query(
+      'SELECT * FROM vc_logs ORDER BY timestamp DESC LIMIT $1',
+      [limit]
+    );
+    return rows;
+  }
+
+  async findByAction(actionPattern, limit = 1) {
+    const { rows } = await this.db.query(
+      'SELECT * FROM vc_logs WHERE action LIKE $1 AND reason IS NOT NULL ORDER BY timestamp DESC LIMIT $2',
+      [actionPattern, limit]
+    );
+    return rows;
+  }
+
+  async countVerifications() {
+    const { rows } = await this.db.query(
+      "SELECT COUNT(*) FROM vc_logs WHERE action LIKE 'Verified DID%'"
+    );
+    return parseInt(rows[0].count, 10);
+  }
+
   async getByDid(did) {
     const { rows } = await this.db.query(
       'SELECT * FROM vc_logs WHERE did = $1 ORDER BY sequence_num ASC',

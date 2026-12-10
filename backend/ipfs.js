@@ -4,21 +4,25 @@ require('dotenv').config();
 
 const pinataApiKey = process.env.PINATA_API_KEY;
 const pinataApiSecret = process.env.PINATA_API_SECRET;
+const pinataConfigured = !!(pinataApiKey && pinataApiSecret);
+let pinata = null;
 
-if (!pinataApiKey || !pinataApiSecret) {
-  throw new Error('Pinata credentials are not set correctly in the backend/.env file.');
-}
-
-const pinata = new pinataSDK(pinataApiKey, pinataApiSecret);
+const getPinata = () => {
+  if (!pinataConfigured) {
+    throw new Error('Pinata credentials are not set. Set PINATA_API_KEY and PINATA_API_SECRET in your .env file.');
+  }
+  if (!pinata) {
+    pinata = new pinataSDK(pinataApiKey, pinataApiSecret);
+  }
+  return pinata;
+};
 
 const uploadToIPFS = async (files) => {
-  console.log('Uploading files to Pinata IPFS...');
+  const p = getPinata();
 
-  // Convert buffer to readable stream for the SDK
   const birthCertificateStream = Readable.from(files.birthCertificate[0].buffer);
   const selfieStream = Readable.from(files.selfie[0].buffer);
-  
-  // Pinata options can include a name for the file
+
   const birthCertificateOptions = {
     pinataMetadata: { name: files.birthCertificate[0].originalname },
   };
@@ -26,32 +30,29 @@ const uploadToIPFS = async (files) => {
     pinataMetadata: { name: files.selfie[0].originalname },
   };
 
-  // Upload files to Pinata
-  const birthCertificateResult = await pinata.pinFileToIPFS(birthCertificateStream, birthCertificateOptions);
-  const selfieResult = await pinata.pinFileToIPFS(selfieStream, selfieOptions);
+  const birthCertificateResult = await p.pinFileToIPFS(birthCertificateStream, birthCertificateOptions);
+  const selfieResult = await p.pinFileToIPFS(selfieStream, selfieOptions);
 
-  // Create and pin a metadata JSON file linking to the documents
   const metadata = {
-    name: "Athlete Verifiable Credential Documents",
-    description: "Contains the source documents for age verification.",
+    name: 'Athlete Verifiable Credential Documents',
+    description: 'Contains the source documents for age verification.',
     birthCertificate: `ipfs://${birthCertificateResult.IpfsHash}`,
     selfie: `ipfs://${selfieResult.IpfsHash}`,
   };
-  
-  const metadataResult = await pinata.pinJSONToIPFS(metadata);
 
-  // Return all relevant hashes
+  const metadataResult = await p.pinJSONToIPFS(metadata);
+
   return {
     metadataHash: metadataResult.IpfsHash,
     selfieHash: selfieResult.IpfsHash,
-    birthCertificateHash: birthCertificateResult.IpfsHash
+    birthCertificateHash: birthCertificateResult.IpfsHash,
   };
 };
 
-// Upload Team Card NFT metadata JSON to IPFS
 const uploadTeamCardMetadataToIPFS = async (metadata) => {
-  const result = await pinata.pinJSONToIPFS(metadata);
+  const p = getPinata();
+  const result = await p.pinJSONToIPFS(metadata);
   return result.IpfsHash;
 };
 
-module.exports = { uploadToIPFS, uploadTeamCardMetadataToIPFS }; 
+module.exports = { uploadToIPFS, uploadTeamCardMetadataToIPFS };

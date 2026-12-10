@@ -63,10 +63,15 @@ const registerLimiter = rateLimit({
   validate: { forwardedHeader: false },
 });
 
-// Auth rate limiter: stricter limit for login attempts
+// Auth rate limiter: stricter limit for login attempts.
+// Successful logins do not consume the budget (skipSuccessfulRequests), so
+// legitimate role switching and session refreshes are never throttled,
+// while failed attempts still count toward the limit and the per-account
+// lockout in the auth controller remains the primary brute force defence.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Too many authentication attempts, please try again later.' } },
@@ -116,7 +121,7 @@ app.get('/api/health', async (req, res) => {
   res.status(checks.status === 'ok' ? 200 : 503).json(checks);
 });
 
-app.use('/api', registerLimiter);
+app.use('/api/register-athlete', registerLimiter);
 
 // Mount clean architecture routes
 const newRouter = createRouter(container);

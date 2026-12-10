@@ -22,3 +22,25 @@ yarn-error.log*
 # IDE files
 .idea/
 .vscode/
+
+# Governance data: NEVER commit private trees, weights, thresholds or policy.
+# Only manifest/assurance.jsonld (hashes) is published.
+/private/
+
+# Database tooling
+/db/node_modules/
+
+# Rust build artefacts
+/target/
+/web/dist/
+
+# Face recognition model (downloaded at deploy time)
+backend/face_service/.deepface/weights/
+
+# Logs
+*.log
+.vercel
+.env*
+
+# Per-directory node modules (root patterns above do not cover api/)
+/api/node_modules/

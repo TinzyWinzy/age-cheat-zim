@@ -23,7 +23,11 @@ const createAndSeed = async () => {
         sport VARCHAR(100),
         did TEXT UNIQUE,
         ipfs_hash TEXT,
-        private_key TEXT NOT NULL,
+        selfie_ipfs_hash TEXT,
+        biometric_hash TEXT,
+        status VARCHAR(20) DEFAULT 'Active',
+        nft_token_id TEXT,
+        nft_metadata_uri TEXT,
         registered_at TIMESTAMPTZ DEFAULT NOW()
       );
       CREATE TABLE IF NOT EXISTS vc_logs (

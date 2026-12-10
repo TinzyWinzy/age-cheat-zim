@@ -99,7 +99,7 @@ const getDashboardStatsUseCase = new GetDashboardStatsUseCase({ athleteRepo, sch
 const getRevokedAthletesUseCase = new GetRevokedAthletesUseCase({ athleteRepo, logRepo });
 const getActivityLogUseCase = new GetActivityLogUseCase({ logRepo });
 const getLogsByDidUseCase = new GetLogsByDidUseCase({ logRepo });
-const eraseAthleteUseCase = new EraseAthleteUseCase({ athleteRepo, logRepo, encryptionService });
+const eraseAthleteUseCase = new EraseAthleteUseCase({ athleteRepo, logRepo, encryptionService, documentStore });
 
 // Controllers
 const { AthleteController } = require('../../interface/controllers/athlete-controller');

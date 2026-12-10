@@ -403,3 +403,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 480px) {
+  .rd-cred-body {
+    flex-direction: column;
+  }
+
+  .rd-cred-qr {
+    align-self: flex-start;
+  }
+
+  .rd-action {
+    padding: 10px;
+  }
+
+  .rd-panel {
+    padding: 14px;
+  }
+}

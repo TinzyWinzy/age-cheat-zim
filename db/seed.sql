@@ -51,3 +51,7 @@ WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'guardian@agetrust.zw');
 INSERT INTO users (display_name, email, role_id, school_id, status, password_hash)
 SELECT 'Athlete Moyo', 'athlete@agetrust.zw', (SELECT id FROM roles WHERE name = 'athlete'), (SELECT id FROM schools WHERE zimsec_code = 'MBR-001'), 'Active', '$2a$12$6DMRTpebKb0mjPu7fqDwYeJ9uPOdQfHZL.m1QRrwMXkglmjl6a8qu'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'athlete@agetrust.zw');
+
+INSERT INTO users (display_name, email, role_id, school_id, status, password_hash)
+SELECT 'Spectator Demo', 'spectator@agetrust.zw', (SELECT id FROM roles WHERE name = 'spectator'), NULL, 'Active', '$2a$12$6DMRTpebKb0mjPu7fqDwYeJ9uPOdQfHZL.m1QRrwMXkglmjl6a8qu'
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE email = 'spectator@agetrust.zw');

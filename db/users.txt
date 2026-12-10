@@ -1,0 +1,4 @@
+registrar@pes.ac.zw
+gate1@agetrust.example
+admin@agetrust.example
+auditor@agetrust.example

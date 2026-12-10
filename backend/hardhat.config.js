@@ -3,23 +3,17 @@ require("@nomicfoundation/hardhat-toolbox");
 
 /** @type import('hardhat/config').HardhatUserConfig */
 module.exports = {
-  solidity: "0.8.28",
+  solidity: "0.8.20",
+  paths: {
+    sources: "./contracts",
+    tests: "./test",
+    cache: "./cache",
+    artifacts: "./artifacts",
+  },
   networks: {
-    mumbai: {
-      url: process.env.RPC_URL, // Should be a Mumbai testnet endpoint
-      accounts: [process.env.PRIVATE_KEY]
-    },
-    polygon: {
-      url: process.env.POLYGON_RPC_URL, // Mainnet endpoint
-      accounts: [process.env.PRIVATE_KEY]
-    },
-    celo: {
-      url: process.env.CELO_RPC_URL, // Alfajores testnet endpoint
-      accounts: [process.env.PRIVATE_KEY]
-    },
-    celoMainnet: {
-      url: process.env.CELO_MAINNET_RPC_URL, // Celo mainnet endpoint
-      accounts: [process.env.PRIVATE_KEY]
-    }
+    ...(process.env.RPC_URL ? { mumbai: { url: process.env.RPC_URL, accounts: [process.env.PRIVATE_KEY].filter(Boolean) } } : {}),
+    ...(process.env.POLYGON_RPC_URL ? { polygon: { url: process.env.POLYGON_RPC_URL, accounts: [process.env.PRIVATE_KEY].filter(Boolean) } } : {}),
+    ...(process.env.CELO_RPC_URL ? { celo: { url: process.env.CELO_RPC_URL, accounts: [process.env.PRIVATE_KEY].filter(Boolean) } } : {}),
+    ...(process.env.CELO_MAINNET_RPC_URL ? { celoMainnet: { url: process.env.CELO_MAINNET_RPC_URL, accounts: [process.env.PRIVATE_KEY].filter(Boolean) } } : {}),
   }
 };

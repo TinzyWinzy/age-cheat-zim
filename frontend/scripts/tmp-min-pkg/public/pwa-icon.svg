@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AgeTrust Zimbabwe">
+  <rect width="512" height="512" rx="96" fill="#181A2A"/>
+  <path d="M256 72 400 128v128c0 88-61 152-144 184-83-32-144-96-144-184V128Z" fill="#00E6FF"/>
+  <path d="M256 104 372 149v107c0 72-50 125-116 152-66-27-116-80-116-152V149Z" fill="#181A2A"/>
+  <path d="M202 258l38 38 76-80" fill="none" stroke="#39FF14" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

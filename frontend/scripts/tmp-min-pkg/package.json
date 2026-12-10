@@ -1,0 +1,12 @@
+{
+  "name": "frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "icons:pwa": "node scripts/generate-pwa-icons.mjs"
+  }
+}

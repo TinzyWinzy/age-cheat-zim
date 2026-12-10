@@ -1,0 +1,29 @@
+[build]
+target = "wasm32-unknown-unknown"
+dist = "dist"
+public-url = "/"
+
+[serve]
+port = 8080
+address = "0.0.0.0"
+
+[watch]
+ignore = ["dist/**", "target/**", "node_modules/**", "*.log"]
+
+[assets]
+# Copy static assets
+files = ["public/**/*"]
+
+[hooks]
+# Post-build: generate service worker manifest
+post-build = "echo 'Build complete'"
+
+[inject]
+# Inject CSP and other headers via meta tags
+meta = [
+    { name = "Content-Security-Policy", content = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.agetrust.example wss://api.agetrust.example; manifest-src 'self';" },
+]
+
+[features]
+# Enable features
+default = ["csr"]

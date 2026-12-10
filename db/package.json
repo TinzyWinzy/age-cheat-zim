@@ -1,0 +1,15 @@
+{
+  "name": "agetrust-db",
+  "private": true,
+  "type": "module",
+  "description": "AgeTrust schema, migrations and seed data (Stage 1)",
+  "scripts": {
+    "migrate": "node migrate.mjs",
+    "migrate:seed": "node migrate.mjs --seed",
+    "migrate:check": "node migrate.mjs --check",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.16.2"
+  }
+}

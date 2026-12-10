@@ -22,8 +22,7 @@ async function migrate() {
     await addColumnIfNotExists('athletes', 'status', "VARCHAR(20) DEFAULT 'Active'");
     await addColumnIfNotExists('athletes', 'biometric_hash', 'VARCHAR(255)');
 
-    // Change private_key and ipfs_hash to TEXT for long values
-    await db.query("ALTER TABLE athletes ALTER COLUMN private_key TYPE TEXT");
+    // Ensure ipfs_hash is TEXT for long values
     await db.query("ALTER TABLE athletes ALTER COLUMN ipfs_hash TYPE TEXT");
 
     // vc_logs: reason (TEXT), evidence_url (TEXT), actor_id (VARCHAR)

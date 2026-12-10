@@ -100,7 +100,7 @@ const LoginPage = () => {
               <div style={{ marginTop: 16, padding: 12, background: 'var(--at-neutral-100)', borderRadius: 8, fontSize: 11, color: 'var(--at-neutral-600)', lineHeight: 1.5 }}>
                 <strong>Demo accounts</strong> (password: demo123)<br />
                 admin@agetrust.zw · registrar@agetrust.zw · official@agetrust.zw<br />
-                adjudicator@agetrust.zw · dha@agetrust.zw · guardian@agetrust.zw · athlete@agetrust.zw
+                adjudicator@agetrust.zw · dha@agetrust.zw · guardian@agetrust.zw · athlete@agetrust.zw · spectator@agetrust.zw
               </div>
             </Card.Body>
           </Card>

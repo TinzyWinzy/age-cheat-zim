@@ -1,0 +1,12 @@
+node_modules
+target
+*.log
+.git
+.env
+.env.local
+backend/node_modules
+frontend/node_modules
+backend/face_service/.deepface
+backend/coverage
+frontend/build
+db/node_modules

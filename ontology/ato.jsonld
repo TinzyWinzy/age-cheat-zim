@@ -1,0 +1,191 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "ato": "https://agetrust.example/ontology/ato#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "schema": "https://schema.org/",
+    "id": "@id",
+    "type": "@type",
+    "label": "rdfs:label",
+    "comment": "rdfs:comment",
+    "subClassOf": { "@id": "rdfs:subClassOf", "@type": "@id" },
+    "domain": { "@id": "rdfs:domain", "@type": "@id" },
+    "range": { "@id": "rdfs:range", "@type": "@id" }
+  },
+  "@graph": [
+    {
+      "id": "ato:Ontology",
+      "type": "ato:Ontology",
+      "label": "AgeTrust Trust Ontology (ATO)",
+      "comment": "Public, versioned vocabulary. Contains NO private thresholds, weights or PII. Private governance artefacts (decision trees, model weights) live in private/ and are published only as sha256 hashes in manifest/assurance.jsonld.",
+      "ato:version": "1.0.0",
+      "ato:license": "https://agetrust.example/license/protocol-1.0"
+    },
+
+    {
+      "id": "ato:Invariant",
+      "type": "ato:Class",
+      "label": "Invariant",
+      "comment": "A property the decision engine must always satisfy; each is exercised by proptest (Stage 3)."
+    },
+    {
+      "id": "ato:A1",
+      "type": "ato:Invariant",
+      "label": "A1 Determinism",
+      "comment": "DECIDE(tree, ontology, evidence) is a pure function: identical inputs yield a bit-identical verdict, path and evidence_hash."
+    },
+    {
+      "id": "ato:A2",
+      "type": "ato:Invariant",
+      "label": "A2 Totality",
+      "comment": "Every well-formed input terminates in exactly one verdict from the closed set; Amber absorbs uncertainty, there is no undefined outcome."
+    },
+    {
+      "id": "ato:A3",
+      "type": "ato:Invariant",
+      "label": "A3 No raw biometrics in the immutable layer",
+      "comment": "Evidence carries commitments (hashes) only; the engine rejects payloads containing raw templates or pixels."
+    },
+    {
+      "id": "ato:A4",
+      "type": "ato:Invariant",
+      "label": "A4 Policy pinning",
+      "comment": "Every verdict records policy_sha256 and tree_sha256; a hash mismatch against the pinned policy yields Amber, never Eligible."
+    },
+    {
+      "id": "ato:A5",
+      "type": "ato:Invariant",
+      "label": "A5 Fail-closed",
+      "comment": "Missing, stale or invalid evidence can never produce Eligible."
+    },
+    {
+      "id": "ato:A6",
+      "type": "ato:Invariant",
+      "label": "A6 Monotonic revocation",
+      "comment": "A Revoked status is terminal: no combination of other evidence upgrades a revoked credential to Eligible."
+    },
+    {
+      "id": "ato:A7",
+      "type": "ato:Invariant",
+      "label": "A7 Append-only evidence",
+      "comment": "The event log is a hash chain (entry_hash over prev_hash + payload); any tamper breaks AUDIT."
+    },
+    {
+      "id": "ato:A8",
+      "type": "ato:Invariant",
+      "label": "A8 No PII in anchored artefacts",
+      "comment": "Anchored Merkle roots and on-chain data contain hashes only; never PII or raw biometrics."
+    },
+
+    {
+      "id": "ato:Verdict",
+      "type": "ato:Enumeration",
+      "label": "Verdict",
+      "comment": "Closed verdict set. Amber is a first-class, graduated outcome — never binary.",
+      "ato:members": [
+        { "id": "ato:Verdict/Eligible", "label": "Eligible" },
+        { "id": "ato:Verdict/Ineligible", "label": "Ineligible" },
+        { "id": "ato:Verdict/Revoked", "label": "Revoked" },
+        { "id": "ato:Verdict/Expired", "label": "Expired" },
+        { "id": "ato:Verdict/Amber", "label": "Amber", "comment": "Grey zone: evidence present but insufficient, stale, or hash-mismatched." }
+      ]
+    },
+
+    {
+      "id": "ato:LifecycleState",
+      "type": "ato:Enumeration",
+      "label": "Credential lifecycle state",
+      "ato:members": [
+        { "id": "ato:Lifecycle/REGISTERED" },
+        { "id": "ato:Lifecycle/ACTIVE" },
+        { "id": "ato:Lifecycle/REVOKED" },
+        { "id": "ato:Lifecycle/INELIGIBLE" },
+        { "id": "ato:Lifecycle/EXPIRED" }
+      ],
+      "comment": "Guarded transitions: REGISTERED→ACTIVE; ACTIVE→{REVOKED,INELIGIBLE,EXPIRED}; terminal states have no outgoing edges."
+    },
+
+    {
+      "id": "ato:Evidence",
+      "type": "ato:Class",
+      "label": "Evidence",
+      "comment": "Inputs to a decision. Each evidence item is a commitment, never raw data."
+    },
+    {
+      "id": "ato:DocumentEvidence",
+      "type": "ato:Class",
+      "subClassOf": "ato:Evidence",
+      "label": "Document evidence",
+      "comment": "Birth-certificate / registry outcome. Carries outcome code + document hash, not the document."
+    },
+    {
+      "id": "ato:BiometricEvidence",
+      "type": "ato:Class",
+      "subClassOf": "ato:Evidence",
+      "label": "Biometric evidence",
+      "comment": "Face-match score + template commitment. A3: no pixels or raw embeddings."
+    },
+    {
+      "id": "ato:RegistryEvidence",
+      "type": "ato:Class",
+      "subClassOf": "ato:Evidence",
+      "label": "Registry evidence",
+      "comment": "DHA / school registry lookup outcome, referenced by hash."
+    },
+    {
+      "id": "ato:ProcessEvidence",
+      "type": "ato:Class",
+      "subClassOf": "ato:Evidence",
+      "label": "Process evidence",
+      "comment": "Consent, dual-control flag, adjudication record — governance facts referenced by hash."
+    },
+
+    {
+      "id": "ato:DecisionTree",
+      "type": "ato:Class",
+      "label": "Decision tree",
+      "comment": "Versioned, deterministic governance data. Private; published only as sha256."
+    },
+    {
+      "id": "ato:Policy",
+      "type": "ato:Class",
+      "label": "Policy",
+      "comment": "Named, versioned bundle of trees + thresholds, pinned by sha256 on every verdict."
+    },
+
+    {
+      "id": "ato:Decision",
+      "type": "ato:Class",
+      "label": "Decision",
+      "comment": "The signed, replayable artefact: verdict + path + evidence_hash + policy/tree hashes + signature."
+    },
+    {
+      "id": "ato:hasVerdict",
+      "type": "ato:Property",
+      "domain": "ato:Decision",
+      "range": "ato:Verdict"
+    },
+    {
+      "id": "ato:hasEvidence",
+      "type": "ato:Property",
+      "domain": "ato:Decision",
+      "range": "ato:Evidence"
+    },
+    {
+      "id": "ato:pinsPolicy",
+      "type": "ato:Property",
+      "domain": "ato:Decision",
+      "range": "xsd:string",
+      "comment": "policy_sha256 (hex)."
+    },
+    {
+      "id": "ato:pinsTree",
+      "type": "ato:Property",
+      "domain": "ato:Decision",
+      "range": "xsd:string",
+      "comment": "tree_sha256 (hex)."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+USERS:
+registrar@pes.ac.zw role=1 Active
+gate1@agetrust.example role=2 Active
+admin@agetrust.example role=3 Active
+auditor@agetrust.example role=4 Active
+ROLES:
+1 official
+2 verifier
+3 admin
+4 regulator
+5 guardian

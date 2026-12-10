@@ -1,0 +1,22 @@
+[package]
+name = "agetrust-chain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+agetrust-crypto = { path = "../crypto" }
+agetrust-ontology = { path = "../ontology" }
+agetrust-eventlog = { path = "../eventlog" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+chrono = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true }
+rand = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
