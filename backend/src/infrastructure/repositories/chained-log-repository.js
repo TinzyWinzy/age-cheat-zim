@@ -33,7 +33,11 @@ class ChainedLogRepository {
     if (rows.length === 0) {
       return { sequence: 0, hash: '0'.repeat(64) }; // Genesis
     }
-    return { sequence: rows[0].sequence_num, hash: rows[0].entry_hash };
+    // pg returns BIGINT as a string, and string + 1 concatenates instead
+    // of incrementing. That turned sequence 1 into 11, 111, 1111 and so
+    // on until the next value overflowed the bigint column and every
+    // audit write failed. Always convert to Number before arithmetic.
+    return { sequence: Number(rows[0].sequence_num), hash: rows[0].entry_hash };
   }
 
   async save(entry) {
@@ -109,15 +113,19 @@ class ChainedLogRepository {
     let expectedSequence = 1;
 
     for (const row of rows) {
-      if (row.sequence_num !== expectedSequence) {
-        return { valid: false, entries: rows.length, brokenAt: row.sequence_num, reason: 'sequence_gap' };
+      const sequenceNum = Number(row.sequence_num);
+      if (sequenceNum !== expectedSequence) {
+        return { valid: false, entries: rows.length, brokenAt: sequenceNum, reason: 'sequence_gap' };
       }
       if (row.prev_hash !== prevHash) {
-        return { valid: false, entries: rows.length, brokenAt: row.sequence_num, reason: 'prev_hash_mismatch' };
+        return { valid: false, entries: rows.length, brokenAt: sequenceNum, reason: 'prev_hash_mismatch' };
       }
 
+      // pg hands BIGINT columns back as strings. The hash payload must
+      // use the numeric sequence exactly as save() hashed it, or every
+      // recomputation mismatches on type alone.
       const recomputed = this._hashEntry({
-        sequence_num: row.sequence_num,
+        sequence_num: sequenceNum,
         prev_hash: row.prev_hash,
         timestamp_ns: Number(row.timestamp_ns),
         action: row.action,
@@ -126,7 +134,7 @@ class ChainedLogRepository {
       });
 
       if (recomputed !== row.entry_hash) {
-        return { valid: false, entries: rows.length, brokenAt: row.sequence_num, reason: 'entry_hash_mismatch' };
+        return { valid: false, entries: rows.length, brokenAt: sequenceNum, reason: 'entry_hash_mismatch' };
       }
 
       prevHash = row.entry_hash;
