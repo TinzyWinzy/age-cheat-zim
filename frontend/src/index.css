@@ -36,5 +36,7 @@ code {
   .game-card {
     box-shadow: none !important;
     break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

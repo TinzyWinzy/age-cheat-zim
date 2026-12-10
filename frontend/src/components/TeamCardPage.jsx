@@ -111,12 +111,13 @@ const TeamCardPage = () => {
 
   if (!athlete) return null;
 
-  let photoUrl = '';
-  if (athlete.selfie_ipfs_hash) {
-    photoUrl = `https://ipfs.io/ipfs/${athlete.selfie_ipfs_hash}`;
-  } else if (athlete.ipfs_hash) {
-    photoUrl = `https://ipfs.io/ipfs/${athlete.ipfs_hash}/selfie`;
-  }
+  // No athlete photo is stored by design. The selfie is reduced to a
+  // biometric embedding in the browser and the raw image never reaches
+  // the server, so there is no image URL to load here. The previous code
+  // built a public IPFS gateway URL from the document metadata hash,
+  // which rendered as a broken image on every card. An initials avatar
+  // takes that place and the card states the privacy position plainly.
+  const initials = String(athlete.name || '?').split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
   return (
     <Container className="my-5" style={{ background: 'var(--at-surface-page)' }}>
@@ -143,11 +144,10 @@ const TeamCardPage = () => {
               <Card.Body>
                 <Row>
                   <Col md={5} className="text-center mb-3 mb-md-0">
-                    {photoUrl ? (
-                      <img src={photoUrl} alt="Athlete Selfie" className="img-fluid rounded" style={{ maxHeight: 220, border: '1px solid var(--at-info-border)' }} />
-                    ) : (
-                      <div className="bg-light border rounded p-4">No Photo</div>
-                    )}
+                    <div className="d-inline-flex align-items-center justify-content-center rounded-circle" style={{ width: '110px', height: '110px', background: 'var(--at-info)', color: 'var(--at-neutral-0)', fontSize: '34px', fontWeight: 800 }} aria-label={`Athlete initials ${initials}`}>
+                      {initials}
+                    </div>
+                    <div className="small text-muted mt-2 px-2">No photo is stored for this athlete. Identity rests on the biometric hash commitment made at enrolment, never on an uploaded image.</div>
                     <div className="mt-3">
                       <OverlayTrigger
                         placement="top"
@@ -181,7 +181,11 @@ const TeamCardPage = () => {
                     <p><strong>Registered:</strong> {athlete.registered_at ? new Date(athlete.registered_at).toLocaleString() : 'N/A'}</p>
                     <p><strong>NFT Token ID:</strong> {athlete.nft_token_id || <span className="text-muted">N/A</span>}</p>
                     <p><strong>NFT Metadata URI:</strong> {athlete.nft_metadata_uri ? (
-                      <a style={{ color: 'var(--at-info)' }} href={athlete.nft_metadata_uri.replace('ipfs://', 'https://ipfs.io/ipfs/')} target="_blank" rel="noopener noreferrer">View on IPFS</a>
+                      athlete.nft_metadata_uri.startsWith('ipfs://') ? (
+                        <a style={{ color: 'var(--at-info)' }} href={athlete.nft_metadata_uri.replace('ipfs://', 'https://ipfs.io/ipfs/')} target="_blank" rel="noopener noreferrer">View on IPFS</a>
+                      ) : (
+                        <code style={{ wordBreak: 'break-all' }}>{athlete.nft_metadata_uri}</code>
+                      )
                     ) : <span className="text-muted">N/A</span>}</p>
                     <Button variant="info" className="mt-3 me-2" onClick={handleShowHistory}>View History</Button>
                     <Button variant="secondary" href="/dashboard" className="mt-3">Back to Dashboard</Button>

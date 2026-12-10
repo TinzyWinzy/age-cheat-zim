@@ -33,6 +33,7 @@ export default function GameCard({ athlete, schoolName }) {
       border: '1px solid var(--at-neutral-800, #101828)', boxShadow: '0 10px 24px rgba(16,24,40,0.18)',
       padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
       fontFamily: 'var(--at-font-family)', breakInside: 'avoid',
+      WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
