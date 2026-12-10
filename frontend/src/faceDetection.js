@@ -17,15 +17,31 @@ const MODEL_URL = '/models';
 
 let modelsLoaded = false;
 
+let ssdLoaded = false;
+
 export async function loadFaceModels() {
   if (modelsLoaded) return;
   await Promise.all([
     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
     faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
     faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
   ]);
   modelsLoaded = true;
+  // SSD is an optional fallback detector for small uploads. Its weights
+  // load separately and failure here must never block the essential path,
+  // because the tiny detector pipeline already handles normal photos.
+  if (!ssdLoaded) {
+    try {
+      await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+      ssdLoaded = true;
+    } catch {
+      ssdLoaded = false;
+    }
+  }
+}
+
+export function isSsdLoaded() {
+  return ssdLoaded;
 }
 
 export async function detectFace(imageElement) {
@@ -51,10 +67,11 @@ export async function detectFace(imageElement) {
     if (detection) break;
   }
 
-  if (!detection) {
+  if (!detection && ssdLoaded) {
     // SSD MobileNet is slower but far more reliable on small, cropped or
     // low resolution uploads where the tiny detector sees nothing. It
-    // runs only after both tiny attempts have already failed.
+    // runs only after both tiny attempts have already failed, and only
+    // when its weights actually loaded.
     try {
       detection = await faceapi
         .detectSingleFace(imageElement, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.3 }))
