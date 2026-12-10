@@ -13,6 +13,19 @@ export const registerSW = () => {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   if (!import.meta.env.PROD) return;
 
+  // When a new worker takes control mid-session (skipWaiting plus
+  // clientsClaim in sw.js), reload the page once so the running shell
+  // matches the worker precache. Without this the tab keeps executing
+  // the previous deployment's bundle against the new worker's caches.
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    if (sessionStorage.getItem('agetrust-sw-reloaded') === '1') return;
+    reloading = true;
+    sessionStorage.setItem('agetrust-sw-reloaded', '1');
+    window.location.reload();
+  });
+
   import('virtual:pwa-register')
     .then(({ registerSW: register }) => {
       register({

@@ -23,10 +23,19 @@
  * app shell is still available offline.
  */
 
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { clientsClaim } from 'workbox-core';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { NetworkFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
+
+// Activate a new worker as soon as it installs and take control of open
+// pages. Without skipWaiting the previous worker keeps serving its
+// precached shell after a deployment, and that shell references hashed
+// assets that no longer exist on the server, which presents as a blank
+// or imageless app until every tab is closed.
+self.skipWaiting();
+clientsClaim();
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
@@ -36,13 +45,28 @@ const API_TIMEOUT_MS = 5000;
 const SHELL_URL = '/index.html';
 const DATA_CACHE = 'agetrust-data-v1';
 
-// SPA navigations: fresh when online, app shell when not. `createHandlerBoundToURL`
-// serves the precached shell, so a deep link works offline without a network hop.
+// SPA navigations: the network shell when online so a deploy is picked
+// up on the very next load, falling back to the precached shell offline
+// so a deep link still works at a venue with no signal.
+const PAGE_CACHE = 'agetrust-pages-v1';
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL(SHELL_URL), {
-    // Never answer an API request with the app shell.
-    denylist: [/^\/api\//],
-  })
+  new NavigationRoute(
+    async ({ event }) => {
+      try {
+        const response = await fetch(event.request);
+        const cache = await caches.open(PAGE_CACHE);
+        cache.put(SHELL_URL, response.clone());
+        return response;
+      } catch {
+        const cached = (await caches.match(SHELL_URL, { cacheName: PAGE_CACHE })) || (await caches.match(SHELL_URL));
+        return cached || Response.error();
+      }
+    },
+    {
+      // Never answer an API request with the app shell.
+      denylist: [/^\/api\//],
+    }
+  )
 );
 
 const cacheableApi = (pathname) =>
