@@ -260,6 +260,60 @@ const createRouter = (container) => {
     res.status(201).json({ athleteEmail, athleteDid, linked: true });
   }));
 
+  // Document tamper check
+  // At enrolment the birth certificate is stored encrypted under a
+  // content-addressed key (the SHA-512 of its bytes). A presented document
+  // is checked by hashing its bytes the same way and comparing against
+  // the stored hash inside the athlete metadata object. Any altered byte
+  // produces a different hash, so a tampered certificate mismatches while
+  // the genuine document matches exactly. Every check is audit logged.
+  router.post(
+    '/document-check',
+    requireRole('field_operator', 'registrar', 'admin'),
+    upload.single('document'),
+    asyncHandler(async (req, res) => {
+      const did = req.body?.did;
+      if (!did) {
+        return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'did is required' } });
+      }
+      if (!req.file) {
+        return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'document file is required' } });
+      }
+      if (!container.documentStore || !container.encryptionService) {
+        return res.status(503).json({ error: { code: 'DOCUMENT_STORE_UNAVAILABLE', message: 'Encrypted document store is not configured on this deployment' } });
+      }
+      const athlete = await container.athleteRepo.findByDid(did);
+      if (!athlete) {
+        return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No athlete for that DID' } });
+      }
+      const presentedHash = container.encryptionService.contentHash(req.file.buffer);
+      let storedHash = null;
+      if (athlete.ipfsHash) {
+        try {
+          const metadata = await container.documentStore.retrieveJson(athlete.ipfsHash);
+          storedHash = metadata.birthCertificateHash || null;
+        } catch (err) {
+          return res.status(503).json({ error: { code: 'DOCUMENT_STORE_UNAVAILABLE', message: 'Stored document metadata could not be read' } });
+        }
+      }
+      const match = storedHash !== null && presentedHash === storedHash;
+      await container.logRepo.save({
+        action: `Document tamper check for DID ${did}: ${match ? 'MATCH' : 'MISMATCH'}`,
+        actor: req.user.email || 'official',
+        did,
+        payload: { match, presentedHash, storedHash },
+      });
+      res.json({
+        did,
+        match,
+        tampered: !match,
+        presentedHash,
+        storedHash,
+        checkedAt: new Date().toISOString(),
+      });
+    })
+  );
+
   // Appeals
   // A guardian or athlete appeal is persisted with the submitting account,
   // and the adjudication panel reads them through GET /appeals. Submission

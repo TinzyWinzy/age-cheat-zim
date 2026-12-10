@@ -102,10 +102,23 @@ class SecureDocumentStore {
     return this.storeJson(obj, 'metadata');
   }
 
-  // Retrieve and parse a JSON object
+  // Retrieve and parse a JSON object. Metadata written by uploadFiles is
+  // encrypted with the 'metadata' purpose key while callers historically
+  // asked for the default 'document' purpose, and GCM authentication then
+  // fails. Try the requested purpose first, then the known purposes, so
+  // objects written under either purpose stay readable.
   async retrieveJson(contentHash, purpose = 'document') {
-    const buf = await this.retrieve(contentHash, purpose);
-    return JSON.parse(buf.toString('utf8'));
+    const purposes = [...new Set([purpose, 'metadata', 'document'])];
+    let lastErr;
+    for (const p of purposes) {
+      try {
+        const buf = await this.retrieve(contentHash, p);
+        return JSON.parse(buf.toString('utf8'));
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
   }
 }
 

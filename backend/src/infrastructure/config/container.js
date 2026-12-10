@@ -127,6 +127,8 @@ const container = {
   logRepo,
   eraseAthleteUseCase,
   postQuantumSignature,
+  documentStore,
+  encryptionService,
 };
 
 module.exports = container;

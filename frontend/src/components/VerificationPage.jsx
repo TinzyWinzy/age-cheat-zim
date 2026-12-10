@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import jsQR from 'jsqr';
+import { parseScannedValue } from '../utils/scanValue';
 import {
   Container,
   Row,
@@ -52,6 +54,99 @@ const VerificationPage = () => {
   const [consentError, setConsentError] = useState(null);
   const [stale, setStale] = useState(null);
   const online = useOnlineStatus();
+
+  // QR scanning state. The camera stream lives in refs so the scan loop
+  // never triggers re-renders, and cleanup always stops the tracks.
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState(null);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const rafRef = useRef(null);
+
+  const stopScan = () => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setScanning(false);
+  };
+
+  useEffect(() => () => stopScan(), []);
+
+  const startScan = async () => {
+    setScanError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      streamRef.current = stream;
+      setScanning(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      });
+      const tick = () => {
+        if (!streamRef.current) return;
+        if (!videoRef.current || !canvasRef.current) {
+          rafRef.current = requestAnimationFrame(tick);
+          return;
+        }
+        const video = videoRef.current;
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          const canvas = canvasRef.current;
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imageData.data, imageData.width, imageData.height);
+          if (code?.data) {
+            const parsed = parseScannedValue(code.data);
+            if (parsed) {
+              setDid(parsed);
+              stopScan();
+              return;
+            }
+          }
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    } catch (err) {
+      setScanError('Camera unavailable or blocked. Type or paste the DID instead, or allow camera access and try again.');
+    }
+  };
+
+  // Document tamper check state. The presented certificate is hashed in
+  // the same way as at enrolment and compared with the stored hash.
+  const [docFile, setDocFile] = useState(null);
+  const [docResult, setDocResult] = useState(null);
+  const [docChecking, setDocChecking] = useState(false);
+
+  const handleDocumentCheck = async () => {
+    if (!did || !docFile) return;
+    setDocChecking(true);
+    setDocResult(null);
+    try {
+      const body = new FormData();
+      body.append('did', did);
+      body.append('document', docFile);
+      const response = await apiFetch('/document-check', { method: 'POST', body });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setDocResult({ error: data.error?.message || 'Document check failed. Please try again.' });
+      } else {
+        setDocResult(data);
+      }
+    } catch (err) {
+      setDocResult({ error: 'Document check could not reach the registry. Please try again.' });
+    } finally {
+      setDocChecking(false);
+    }
+  };
 
   const handleVerify = async (e) => {
     e.preventDefault();
@@ -216,6 +311,23 @@ const VerificationPage = () => {
                 </Alert>
               )}
               <CameraPreflight />
+              {scanning ? (
+                <div className="mb-3">
+                  <video ref={videoRef} playsInline muted className="w-100 rounded" aria-label="QR scanner camera preview" />
+                  <canvas ref={canvasRef} className="d-none" />
+                  <div className="d-flex justify-content-between align-items-center mt-2">
+                    <span className="small text-muted">Point the camera at the athlete team card QR.</span>
+                    <Button variant="outline-danger" size="sm" onClick={stopScan}>Stop scan</Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mb-3">
+                  <Button variant="success" onClick={startScan} className="w-100">
+                    <i className="bi bi-qr-code-scan me-2"></i>Scan team card QR
+                  </Button>
+                  {scanError && <Alert variant="warning" className="mt-2 mb-0">{scanError}</Alert>}
+                </div>
+              )}
               <Form onSubmit={handleVerify}>
                 <InputGroup className="mb-3">
                   <OverlayTrigger
@@ -254,6 +366,36 @@ const VerificationPage = () => {
                 </Form.Group>
               </Form>
 
+              <div className="border-top pt-3 mt-1">
+                <h6 className="mb-2"><i className="bi bi-file-earmark-check me-2"></i>Birth certificate tamper check</h6>
+                <p className="small text-muted mb-2">
+                  Hash this presented document and compare it with the encrypted document stored at enrolment.
+                  Any altered byte produces a different hash and a mismatch verdict.
+                </p>
+                <Form.Group className="mb-2">
+                  <Form.Control
+                    type="file"
+                    accept="application/pdf,image/*"
+                    onChange={(e) => { setDocFile(e.target.files?.[0] || null); setDocResult(null); }}
+                    aria-label="Presented birth certificate"
+                  />
+                </Form.Group>
+                <Button variant="outline-primary" size="sm" onClick={handleDocumentCheck} disabled={!did || !docFile || docChecking}>
+                  {docChecking ? (<><Spinner animation="border" size="sm" className="me-2" />Checking...</>) : 'Check document against registry'}
+                </Button>
+                {!did && <div className="small text-muted mt-2">Verify or enter a DID above first, then present the document.</div>}
+                {docResult?.error && <Alert variant="danger" className="mt-3 mb-0">{docResult.error}</Alert>}
+                {docResult && !docResult.error && (
+                  <Alert variant={docResult.match ? 'success' : 'danger'} className="mt-3 mb-0">
+                    <strong>{docResult.match ? 'MATCH. Document is identical to the enrolment record.' : 'MISMATCH. This document differs from the enrolment record. Treat as tampered until a registrar reviews it.'}</strong>
+                    <div className="small mt-2" style={{ wordBreak: 'break-all' }}>
+                      Presented {docResult.presentedHash}<br />
+                      Stored {docResult.storedHash || 'none on record'}
+                    </div>
+                  </Alert>
+                )}
+              </div>
+
               {message && message.type === 'warning' && (
                   <Alert variant="warning" className="mt-3" style={{ background: 'var(--at-warning-bg)', color: 'var(--at-warning-text)', border: '1px solid var(--at-warning-border)' }}>
                       {message.text}
@@ -268,7 +410,7 @@ const VerificationPage = () => {
               <Accordion.Header>How It Works</Accordion.Header>
               <Accordion.Body>
                 <ul>
-                  <li><strong>Blockchain Security:</strong> Every athlete receives a tamper-proof digital ID (DID) and verifiable credential, cryptographically signed and stored on IPFS.</li>
+                  <li><strong>Verifiable Credential:</strong> Every athlete receives a tamper-evident digital ID (DID) and a signed verifiable credential. The birth certificate is stored encrypted under its content hash, so presenting an altered document hashes differently and fails the tamper check.</li>
                   <li><strong>Biometric Uniqueness:</strong> Your selfie is converted to a secure biometric hash—no raw images are stored. This prevents duplicate or fraudulent registrations.</li>
                   <li><strong>Audit Logs:</strong> All verifications, issuances, and revocations are immutably logged for transparency and compliance.</li>
                   <li><strong>Privacy First:</strong> Only authorized officials can access your data, and all sensitive information is encrypted.</li>

@@ -73,8 +73,17 @@ class S3DocumentStore {
   }
 
   async retrieveJson(contentHash, purpose = 'document') {
-    const buf = await this.retrieve(contentHash, purpose);
-    return JSON.parse(buf.toString('utf8'));
+    const purposes = [...new Set([purpose, 'metadata', 'document'])];
+    let lastErr;
+    for (const p of purposes) {
+      try {
+        const buf = await this.retrieve(contentHash, p);
+        return JSON.parse(buf.toString('utf8'));
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr;
   }
 
   // IPFS-compatible interface (drop-in for the registration use case)
