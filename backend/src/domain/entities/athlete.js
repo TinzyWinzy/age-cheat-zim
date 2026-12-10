@@ -9,7 +9,8 @@ class Athlete {
   constructor(data) {
     this.id = data.id || null;
     this.name = data.name;
-    this.dob = data.dob instanceof Date ? data.dob : new Date(data.dob);
+    const parsedDob = data.dob instanceof Date ? data.dob : new Date(data.dob);
+    this.dob = Number.isNaN(parsedDob.getTime()) ? null : parsedDob;
     this.gender = data.gender || null;
     this.schoolId = data.schoolId || data.school_id;
     this.sport = data.sport;
@@ -55,7 +56,7 @@ class Athlete {
     return {
       id: this.id,
       name: this.name,
-      dob: this.dob.toISOString().split('T')[0],
+      dob: this.dob ? this.dob.toISOString().split('T')[0] : null,
       gender: this.gender,
       school_id: this.schoolId,
       sport: this.sport,

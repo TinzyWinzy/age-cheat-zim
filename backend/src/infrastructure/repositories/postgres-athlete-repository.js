@@ -31,8 +31,11 @@ class PostgresAthleteRepository extends AthleteRepository {
   }
 
   async findAll() {
+    // Select the full row. A partial projection omits dob and gender, the
+    // Athlete constructor then builds an Invalid Date, and toJSON throws a
+    // RangeError, so GET /athletes 500s whenever any athlete exists.
     const { rows } = await this.db.query(
-      'SELECT name, did, nft_token_id, nft_metadata_uri, status, sport, school_id, ipfs_hash, registered_at FROM athletes ORDER BY registered_at DESC'
+      'SELECT * FROM athletes ORDER BY registered_at DESC'
     );
     return rows.map(r => Athlete.fromDB(r));
   }
