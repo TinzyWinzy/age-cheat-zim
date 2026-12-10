@@ -39,6 +39,8 @@ const ROUTE_PERMISSIONS = {
   '/panel-notifications': [ROLES.ADJUDICATOR, ROLES.ADMIN],
   '/registry-docs': [ROLES.DHA_OFFICER, ROLES.ADMIN],
   '/anchor-audit': [ROLES.DHA_OFFICER, ROLES.ADMIN],
+  '/register-team': [ROLES.REGISTRAR, ROLES.ADMIN],
+  '/team/:id': [ROLES.FIELD_OPERATOR, ROLES.REGISTRAR, ROLES.ADMIN],
 };
 
 const AuthContext = createContext(null);
