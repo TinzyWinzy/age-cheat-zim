@@ -147,7 +147,7 @@ const TeamCardPage = () => {
                     <div className="d-inline-flex align-items-center justify-content-center rounded-circle" style={{ width: '110px', height: '110px', background: 'var(--at-info)', color: 'var(--at-neutral-0)', fontSize: '34px', fontWeight: 800 }} aria-label={`Athlete initials ${initials}`}>
                       {initials}
                     </div>
-                    <div className="small text-muted mt-2 px-2">No photo is stored for this athlete. Identity rests on the biometric hash commitment made at enrolment, never on an uploaded image.</div>
+                    <div className="small mt-2 px-2" style={{ color: 'var(--at-neutral-300)' }}>No photo is stored for this athlete. Identity rests on the biometric hash commitment made at enrolment, never on an uploaded image.</div>
                     <div className="mt-3">
                       <OverlayTrigger
                         placement="top"
