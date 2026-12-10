@@ -44,3 +44,5 @@ backend/face_service/.deepface/weights/
 
 # Per-directory node modules (root patterns above do not cover api/)
 /api/node_modules/
+# Local encrypted document store (never commit ciphertext)
+/backend/data/
