@@ -30,6 +30,7 @@ These records are labelled DEMO in the name field on purpose so the partner neve
 |---|---|---|---|---|
 | Tadiwa Moyo DEMO | 2012-03-14 | Mbare High School | Soccer | did:ethr:0xBfEB20b4e12E5b5D4952c18b180A0Ca5849A69cB |
 | Rudo Chengeto DEMO | 2011-06-02 | Prince Edward School | Athletics | did:ethr:0x4004ab490A96c5E987E1B708911A743FE7A5c447 |
+| Partner Demo Athlete | 2013-05-20 | Mbare High School | Soccer | did:ethr:0x97bd181887C1C01933DdcAA76aC76992Ea449315 |
 
 Public eligibility for Tadiwa returned Eligible with status Active and age band U-15 on Friday night with no login, which proves the privacy claim live because the public answer carries a verdict and an age band and never a name or a date of birth.
 
